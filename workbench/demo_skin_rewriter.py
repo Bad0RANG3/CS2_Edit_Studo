@@ -213,12 +213,16 @@ def scan_demo_skins(demo_path: str) -> dict[str, Any]:
         p_items.sort(key=lambda x: (kind_order.get(x["kind"], 9), x["definition_index"]))
         players.append({**pl, "items": p_items})
 
-    merged_knives = {k: dict(v) for k, v in BUILTIN_KNIFE_VARIANTS.items()}
+    merged_knives = {
+        k: {**dict(v), "observed_in_demo": False}
+        for k, v in BUILTIN_KNIFE_VARIANTS.items()
+    }
     for k, v in (raw.get("knife_variants") or {}).items():
         merged_knives[str(k)] = {
             "subclass_token": int(v["subclass_token"]),
             "model_resource_handle": str(v["model_resource_handle"]),
             "mapping_source": {"kind": "observed_in_input"},
+            "observed_in_demo": True,
         }
 
     return {

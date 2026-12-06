@@ -1822,7 +1822,21 @@ $("#btnAddPatchRule")?.addEventListener("click", () => {
     const kvMap = state.patchScan?.knife_variants || {};
     let chosenDef = newDef;
     let kv = kvMap[String(chosenDef)];
-    if (!kv) {
+    if (!kv || !kv.observed_in_demo) {
+      const safeNames = Object.entries(kvMap)
+        .filter(([k, v]) => v.observed_in_demo && k !== "42" && k !== "59")
+        .map(([k]) => {
+          const w = (state.skinCatalog?.weapons || []).find((x) => String(x.defindex) === k);
+          return w ? w.name : `#${k}`;
+        });
+      const safeHint = safeNames.length ? safeNames.join("、") : "仅原刀型";
+      const keepOrig = window.confirm(
+        `⚠️ 防崩溃提醒：当前 Demo 整局没人带「${skin.weapon_name}」，CS2 未预加载该刀型的骨骼动画 (.vnmskel)，强行改写会导致游戏回放闪退崩溃！\n\n` +
+          `本局安全可换刀型（100% 不崩溃）：${safeHint}\n\n` +
+          `• 点击「确定」：自动保留原刀型，仅替换为你选的皮肤「${skin.name}」（安全不崩）\n` +
+          `• 点击「取消」：返回重新挑选本局已预加载的刀型`
+      );
+      if (!keepOrig) return;
       chosenDef = it.definition_index;
       kv = kvMap[String(chosenDef)];
     }
