@@ -145,7 +145,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
         },
     },
     "reshade": {
-        "active_preset": "01_Cinematic_TealOrange.ini",
+        "active_preset": "00_Bad0RANG3_CS2_SSR.ini",
         "gpu_vendor": "nvidia",
         "auto_sync_on_deploy": True,
     },

@@ -266,7 +266,7 @@ function renderBlurStudio() {
     }
   }
   if (hint) {
-    hint.textContent = st?.blur_cli ? st.blur_cli : "请安装 f0e/blur 到系统目录";
+    hint.textContent = st?.blur_cli ? st.blur_cli : "点击顶部「🛠 一键配置环境」自动安装 Blur";
   }
 
   const pillsBox = $("#blurPresetPills");
@@ -352,6 +352,7 @@ function renderEnv() {
     { label: "HLAE", ok: s.hlae.ok && s.hlae.afx_hook },
     { label: "ReShade", ok: s.reshade.ok },
     { label: "FFmpeg", ok: s.ffmpeg.ok },
+    { label: "Blur", ok: !!s.blur?.ok },
   ];
   $("#topStatusPills").innerHTML = pills
     .map((p) => `<span class="status-pill"><span class="dot ${p.ok ? "dot-ok" : "dot-err"}"></span>${p.label}</span>`)

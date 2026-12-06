@@ -92,23 +92,21 @@ git clone https://github.com/Bad0RANG3/CS2_Edit_Studo.git
 cd CS2_Edit_Studo
 ```
 
-### 2. 环境准备
-- **Python 3.8+**（Windows 安装时勾选 `Add Python to PATH`，无需安装任何第三方 pip 包）
-- **HLAE**（[advancedfx/advancedfx](https://github.com/advancedfx/advancedfx/releases)）与 **FFmpeg**
-- *（可选，强烈推荐）* **ReShade (Full Add-on Support)** + [ReShade_advancedfx](https://github.com/advancedfx/ReShade_advancedfx/releases)
-- *（可选，强烈推荐）* **[f0e/blur](https://github.com/f0e/blur/releases)**（用于动态模糊直出，安装后工作台自动识别 `blur-cli.exe`）
+### 2. 环境准备（真·零手动安装）
+- **仅需 Python 3.8+**（Windows 安装时勾选 `Add Python to PATH`，无需 `pip install` 任何依赖）
+- **HLAE / FFmpeg / ReShade (Full Add-on) / `ReShade_advancedfx` / SweetFX & qUINT 着色器 / Blur (`blur-cli.exe`)** —— **全部由工作台「🛠 一键配置环境」自动检测并一键下载安装集成，彻底告别繁琐的手动找包与配置！**
 
-### 3. 启动工作台
+### 3. 一键傻瓜式启动
 直接在资源管理器中双击根目录的：
 ```text
 start_workbench.bat
 ```
 浏览器会自动打开 `http://127.0.0.1:17890/`：
-1. 点击顶栏 **「🛠 一键配置环境」**，自动检测路径、备份个人设置并部署全部 CFG / VPK / ReShade。
-2. 需要换肤时切到 **「换肤工坊」** 扫描 `.dem` 局内选手并生成 `*_skinned.dem`。
-3. 点击顶栏 **「🚀 HLAE 启动 CS2」** 或在 **「Demo 管理」** 中点击任意 Demo 一键进游戏录制。
-4. 录制完成后切到 **「合并 & 动态模糊」** 一键输出带动态模糊的剪辑成片。
-5. 日常打官匹前，确认关闭 CS2 触发自动还原，或手动点一下顶栏 **「🛡 一键还原纯净」** 即可安心通过 Steam 正常游戏。
+1. **点击顶栏「🛠 一键配置环境」**：自动补齐 HLAE + FFmpeg + ReShade + 着色器库 + Blur 动态模糊引擎，备份个人 CS2 设置，并默认应用作者私货 `00_Bad0RANG3_CS2_SSR.ini` 与纯净 POV 配置。
+2. **需要换肤时**切到 **「换肤工坊」** 扫描 `.dem` 局内选手并生成 `*_skinned.dem`。
+3. **点击顶栏「🚀 HLAE 启动 CS2」** 或在 **「Demo 管理」** 中点击任意 Demo 一键进游戏录制（`↑` 开始 / `↓` 停止）。
+4. **录制完成后**切到 **「合并 & 动态模糊」** 一键合并并直出带动态模糊的剪辑成片 `*_blur.mp4`。
+5. **日常打官匹前**关闭 CS2 会自动还原个人设置，或随时手动点一下顶栏 **「🛡 一键还原纯净」** 即可安心通过 Steam 正常游戏。
 
 ---
 

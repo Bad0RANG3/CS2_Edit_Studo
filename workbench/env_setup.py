@@ -6,12 +6,14 @@ import io
 import json
 import re
 import shutil
+import subprocess
+import tempfile
 import urllib.request
 import zipfile
 from pathlib import Path
 from typing import Any
 
-from . import cfg_generator, config_manager, demo_manager, gameinfo_manager, reshade_manager, skin_catalog
+from . import blur_manager, cfg_generator, config_manager, demo_manager, gameinfo_manager, reshade_manager, skin_catalog
 
 BACKUP_ROOT = config_manager.REPO_ROOT / "backups"
 USERDATA_BACKUP_DIR = BACKUP_ROOT / "userdata_vcfg"
@@ -111,13 +113,80 @@ def set_reshade_active(cs2_dir: str, active: bool) -> str:
         return "already_parked" if parked.exists() else "not_installed"
 
 
+def _install_reshade_shaders(win64: Path) -> int:
+    """Download and install crosire/reshade-shaders (SweetFX/standard) and martymcmodding/qUINT (SSR/MXAO/DOF)."""
+    shaders_dir = win64 / "reshade-shaders" / "Shaders"
+    textures_dir = win64 / "reshade-shaders" / "Textures"
+    shaders_dir.mkdir(parents=True, exist_ok=True)
+    textures_dir.mkdir(parents=True, exist_ok=True)
+
+    repos = [
+        "https://github.com/crosire/reshade-shaders/archive/refs/heads/slim.zip",
+        "https://github.com/martymcmodding/qUINT/archive/refs/heads/master.zip",
+    ]
+    installed = 0
+    for url in repos:
+        try:
+            zbytes = _download(url, timeout=120)
+            with zipfile.ZipFile(io.BytesIO(zbytes)) as zf:
+                for name in zf.namelist():
+                    if name.endswith("/"):
+                        continue
+                    lower = name.lower()
+                    if "/shaders/" in lower and lower.endswith((".fx", ".fxh")):
+                        dst = shaders_dir / Path(name).name
+                        dst.write_bytes(zf.read(name))
+                        installed += 1
+                    elif "/textures/" in lower:
+                        dst = textures_dir / Path(name).name
+                        dst.write_bytes(zf.read(name))
+        except Exception:
+            continue
+    return installed
+
+
+def _install_blur_silently(target_dir: Path) -> str:
+    """Download f0e/blur Windows installer and silently install into target_dir (includes VapourSynth/SVP/RIFE)."""
+    target_dir.mkdir(parents=True, exist_ok=True)
+    req = urllib.request.Request("https://github.com/f0e/blur/releases/latest", headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        tag = r.geturl().rstrip("/").split("/")[-1]
+    installer_url = f"https://github.com/f0e/blur/releases/download/{tag}/blur-Windows-Installer-x64.exe"
+    exe_bytes = _download(installer_url, timeout=240)
+    with tempfile.NamedTemporaryFile(suffix=".exe", prefix="blur_setup_", delete=False) as tf:
+        tf.write(exe_bytes)
+        installer_path = Path(tf.name)
+    try:
+        subprocess.run(
+            [
+                str(installer_path),
+                "/VERYSILENT",
+                "/SUPPRESSMSGBOXES",
+                "/NORESTART",
+                f"/DIR={target_dir}",
+            ],
+            check=True,
+            timeout=300,
+        )
+    finally:
+        try:
+            installer_path.unlink(missing_ok=True)
+        except Exception:
+            pass
+
+    cli = target_dir / "blur-cli.exe"
+    if cli.exists():
+        return str(cli)
+    return blur_manager.detect_blur_cli("")
+
+
 def one_click_setup(cfg: dict[str, Any]) -> dict[str, Any]:
-    """Auto-detect, install any missing HLAE/FFmpeg/ReShade/Shaders, backup user CFG, and deploy all."""
+    """Auto-detect, install any missing HLAE/FFmpeg/ReShade/Shaders/Blur, backup user CFG, and deploy all."""
     steps: list[str] = []
 
     # 1. Auto-detect existing paths
     env = config_manager.detect_environment(cfg)
-    for key in ("cs2_dir", "hlae_exe", "ffmpeg_exe"):
+    for key in ("cs2_dir", "hlae_exe", "ffmpeg_exe", "blur_exe"):
         if not cfg["paths"].get(key) and env["detected_paths"].get(key):
             cfg["paths"][key] = env["detected_paths"][key]
 
@@ -182,7 +251,7 @@ def one_click_setup(cfg: dict[str, Any]) -> dict[str, Any]:
     else:
         steps.append("ReShade 已激活就绪")
 
-    # 5. Ensure ReShade_advancedfx x64 addon
+    # 5. Ensure ReShade_advancedfx x64 addon & Shaders (SweetFX + qUINT SSR)
     addon_path = win64 / "ReShade_advancedfx.addon"
     if not addon_path.exists():
         zbytes = _download(
@@ -191,6 +260,26 @@ def one_click_setup(cfg: dict[str, Any]) -> dict[str, Any]:
         with zipfile.ZipFile(io.BytesIO(zbytes)) as zf:
             addon_path.write_bytes(zf.read("x64/ReShade_advancedfx.addon"))
         steps.append("已安装 ReShade_advancedfx x64 插件")
+
+    ssr_shader = win64 / "reshade-shaders" / "Shaders" / "qUINT_ssr.fx"
+    if not ssr_shader.exists():
+        cnt = _install_reshade_shaders(win64)
+        steps.append(f"已自动安装 ReShade 着色器包 (SweetFX + qUINT, {cnt} 个文件)")
+    else:
+        steps.append("ReShade 着色器库 (SweetFX + qUINT SSR) 已就绪")
+
+    # 5.5 Ensure Blur (f0e/blur)
+    blur_cli = blur_manager.detect_blur_cli(cfg["paths"].get("blur_exe", ""))
+    if not blur_cli:
+        blur_cli = _install_blur_silently(config_manager.REPO_ROOT / "tools" / "blur")
+        if blur_cli:
+            cfg["paths"]["blur_exe"] = blur_cli
+            steps.append(f"已自动安装 Blur 动态模糊引擎 -> {blur_cli}")
+        else:
+            steps.append("Blur 自动安装未完成，请稍后重试")
+    else:
+        cfg["paths"]["blur_exe"] = blur_cli
+        steps.append("Blur 动态模糊引擎已就绪")
 
     # 6. Backup user's clean CS2 convars/keys persistently
     backed_up = ensure_persistent_user_backup(cs2_dir, force=False)
@@ -217,7 +306,7 @@ def one_click_setup(cfg: dict[str, Any]) -> dict[str, Any]:
 
     cfg_generator.sync_cfgs(cfg, deploy_to_cs2=True)
     gameinfo_manager.apply_vpks_to_cs2(cs2_dir, vpks)
-    active_rs = cfg["reshade"].get("active_preset", "01_Cinematic_TealOrange.ini")
+    active_rs = cfg["reshade"].get("active_preset", "00_Bad0RANG3_CS2_SSR.ini")
     reshade_manager.apply_preset_to_cs2(cs2_dir, active_rs, cfg["reshade"].get("gpu_vendor", "nvidia"))
     demo_manager.sync_demo_aliases_cfg(cs2_dir)
     steps.append(f"已同步 CFG、ReShade ({active_rs}) 与 VPK ({', '.join(vpks)})")
