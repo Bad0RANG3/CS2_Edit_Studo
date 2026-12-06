@@ -2,47 +2,54 @@
 chcp 65001 >nul
 setlocal
 
-set "FFMPEG=C:\Program Files (x86)\HLAE FFMPEG\ffmpeg\bin\ffmpeg.exe"
+set "FFMPEG=D:\HLAE\ffmpeg\bin\ffmpeg.exe"
+if not exist "%FFMPEG%" set "FFMPEG=C:\Program Files (x86)\HLAE FFMPEG\ffmpeg\bin\ffmpeg.exe"
+if not exist "%FFMPEG%" set "FFMPEG=C:\Program Files (x86)\HLAE\ffmpeg\bin\ffmpeg.exe"
+if not exist "%FFMPEG%" (
+    for %%F in (ffmpeg.exe) do set "FFMPEG=%%~$PATH:F"
+)
+
 set "INPUT_MP4=%~dp0raw.mp4"
+if not exist "%INPUT_MP4%" set "INPUT_MP4=%~dp0raw.mov"
 set "INPUT_WAV=%~dp0audio.wav"
 set "OUTPUT=%~dp0output.mp4"
 
 echo ============================================
-echo   合并 raw.mp4 + audio.wav -> output.mp4
+echo   Merge raw.mp4/mov + audio.wav -^> output.mp4
 echo ============================================
 
 if not exist "%INPUT_MP4%" (
-    echo [错误] 找不到 %INPUT_MP4%
+    echo [ERROR] Cannot find %~dp0raw.mp4 or raw.mov
     pause
     exit /b 1
 )
 
 if not exist "%INPUT_WAV%" (
-    echo [错误] 找不到 %INPUT_WAV%
+    echo [ERROR] Cannot find %INPUT_WAV%
     pause
     exit /b 1
 )
 
 if not exist "%FFMPEG%" (
-    echo [错误] 找不到 ffmpeg: %FFMPEG%
+    echo [ERROR] Cannot find ffmpeg.exe. Please configure FFmpeg in CS2 HLAE Studio Workbench.
     pause
     exit /b 1
 )
 
-echo  视频: %INPUT_MP4%
-echo  音频: %INPUT_WAV%
-echo  输出: %OUTPUT%
+echo  Video:  %INPUT_MP4%
+echo  Audio:  %INPUT_WAV%
+echo  Output: %OUTPUT%
 echo.
-echo  正在合并...
+echo  Merging...
 
-"%FFMPEG%" -i "%INPUT_MP4%" -i "%INPUT_WAV%" -c:v copy -c:a aac -b:a 192k -shortest "%OUTPUT%"
+"%FFMPEG%" -y -i "%INPUT_MP4%" -i "%INPUT_WAV%" -c:v copy -c:a aac -b:a 192k -shortest "%OUTPUT%"
 
-if %ERRORLEVEL% equ 0 (
+if errorlevel 1 (
     echo.
-    echo [完成] 输出文件: %OUTPUT%
+    echo [FAILED] ffmpeg exited with an error.
 ) else (
     echo.
-    echo [失败] ffmpeg 执行出错!
+    echo [DONE] Output saved to: %OUTPUT%
 )
 
 pause

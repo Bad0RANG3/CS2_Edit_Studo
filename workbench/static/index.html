@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CS2 HLAE 录视频工作台</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-badge">CS2</div>
+        <div>
+          <div class="brand-title">HLAE Studio</div>
+          <div class="brand-sub">录视频工作台 v2.0</div>
+        </div>
+      </div>
+
+      <nav class="nav-list" id="navList">
+        <button class="nav-item active" data-tab="dashboard">
+          <span class="nav-icon">⚡</span>
+          <span>总览与启动</span>
+        </button>
+        <button class="nav-item" data-tab="demos">
+          <span class="nav-icon">📼</span>
+          <span>Demo 管理</span>
+        </button>
+        <button class="nav-item" data-tab="skins">
+          <span class="nav-icon">🎨</span>
+          <span>换肤工坊</span>
+        </button>
+        <button class="nav-item" data-tab="reshade">
+          <span class="nav-icon">✨</span>
+          <span>ReShade 画面</span>
+        </button>
+        <button class="nav-item" data-tab="recording">
+          <span class="nav-icon">🎬</span>
+          <span>录制与编码</span>
+        </button>
+        <button class="nav-item" data-tab="merger">
+          <span class="nav-icon">🎞️</span>
+          <span>合并 & 动态模糊</span>
+        </button>
+        <button class="nav-item" data-tab="cheatsheet">
+          <span class="nav-icon">⌨️</span>
+          <span>指令速查</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="safety-pill">
+          <span class="dot dot-warn"></span>
+          <span>仅限 -insecure 离线录 Demo</span>
+        </div>
+        <div class="sidebar-meta">FFmpeg 预设 by Purp1e v2.6e</div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 id="pageTitle">总览与一键启动</h1>
+          <div class="status-pills" id="topStatusPills"></div>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-ghost" id="btnRestoreCleanCS2" title="一键还原 gameinfo.gi、个人键位雷达设置并安全停用 ReShade，随时放心打官匹">🛡 一键还原纯净</button>
+          <button class="btn btn-secondary" id="btnOneClickSetup" title="自动检测/补全 HLAE、FFmpeg、ReShade、皮肤库并一键部署全部录制配置">🛠 一键配置环境</button>
+          <button class="btn btn-primary" id="btnLaunchCS2">🚀 HLAE 启动 CS2</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- TAB 1: DASHBOARD & LAUNCHER -->
+        <section class="tab-panel active" id="tab-dashboard">
+          <div class="grid-4" id="envCards"></div>
+
+          <div class="grid-2 mt-20">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2>基础路径配置</h2>
+                  <p class="muted">自动探测或手动填写本机 CS2、HLAE、FFmpeg 与录像目录</p>
+                </div>
+                <button class="btn btn-sm btn-secondary" id="btnAutoDetect">🔍 自动探测</button>
+              </div>
+              <div class="form-grid">
+                <label class="field">
+                  <span>CS2 安装目录（含 game 文件夹）</span>
+                  <input type="text" id="path_cs2_dir" placeholder="例如 D:\SteamLibrary\steamapps\common\Counter-Strike Global Offensive" />
+                </label>
+                <label class="field">
+                  <span>HLAE.exe 路径</span>
+                  <input type="text" id="path_hlae_exe" placeholder="例如 C:\Program Files (x86)\HLAE\HLAE.exe" />
+                </label>
+                <label class="field">
+                  <span>FFmpeg.exe 路径</span>
+                  <input type="text" id="path_ffmpeg_exe" placeholder="例如 C:\Program Files (x86)\HLAE FFMPEG\ffmpeg\bin\ffmpeg.exe" />
+                </label>
+                <label class="field">
+                  <span>视频录制输出目录</span>
+                  <div class="input-row">
+                    <input type="text" id="path_record_dir" placeholder="D:\record" />
+                    <button class="btn btn-sm btn-ghost" id="btnOpenRecordDir">打开</button>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2>HLAE 启动参数</h2>
+                  <p class="muted">通过 AfxHookSource2 注入 CS2，默认强制开启 -insecure 保护账号</p>
+                </div>
+              </div>
+              <div class="form-row-3">
+                <label class="field">
+                  <span>分辨率预设</span>
+                  <select id="resPreset">
+                    <option value="1920x1080">1920 × 1080 (16:9)</option>
+                    <option value="2560x1440">2560 × 1440 (2K)</option>
+                    <option value="3840x2160">3840 × 2160 (4K)</option>
+                    <option value="1280x960">1280 × 960 (4:3 拉伸)</option>
+                    <option value="1440x1080">1440 × 1080 (4:3 高清)</option>
+                    <option value="custom">自定义</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>宽 (Width)</span>
+                  <input type="number" id="launch_width" min="640" max="7680" />
+                </label>
+                <label class="field">
+                  <span>高 (Height)</span>
+                  <input type="number" id="launch_height" min="480" max="4320" />
+                </label>
+              </div>
+
+              <div class="toggle-grid mt-12">
+                <label class="check-pill"><input type="checkbox" id="launch_insecure" /> <span>-insecure (强烈建议)</span></label>
+                <label class="check-pill"><input type="checkbox" id="launch_windowed" /> <span>-windowed 窗口化</span></label>
+                <label class="check-pill"><input type="checkbox" id="launch_noborder" /> <span>-noborder 无边框</span></label>
+                <label class="check-pill"><input type="checkbox" id="launch_novid" /> <span>-novid 跳过片头</span></label>
+                <label class="check-pill"><input type="checkbox" id="launch_console" /> <span>-console 开启控制台</span></label>
+                <label class="check-pill"><input type="checkbox" id="launch_sv_lan" /> <span>+sv_lan 1 离线局域网</span></label>
+              </div>
+
+              <label class="field mt-12">
+                <span>额外启动参数</span>
+                <input type="text" id="launch_extra_args" placeholder="例如 -freq 165 -high" />
+              </label>
+
+              <div class="code-box mt-12">
+                <div class="code-box-head">
+                  <span>完整启动命令预览</span>
+                  <button class="btn-link" id="btnCopyLaunchCmd">复制命令</button>
+                </div>
+                <pre id="launchCmdPreview"></pre>
+              </div>
+            </div>
+          </div>
+
+          <div class="card mt-20">
+            <div class="card-header">
+              <div>
+                <h2>标准录片流程速览</h2>
+                <p class="muted">四步完成高画质换肤 + ReShade 电影感 Demo 录制</p>
+              </div>
+            </div>
+            <div class="workflow-steps">
+              <div class="wf-step">
+                <div class="wf-num">01</div>
+                <div class="wf-body">
+                  <strong>配置换肤与 ReShade</strong>
+                  <p>在「换肤与 VPK」挂载皮肤包或联动换肤插件；在「ReShade 画面」选择调色预设并匹配 NVIDIA/AMD 深度缓冲。</p>
+                </div>
+              </div>
+              <div class="wf-step">
+                <div class="wf-num">02</div>
+                <div class="wf-body">
+                  <strong>一键部署并启动</strong>
+                  <p>点击顶部「一键部署到 CS2」同步 CFG、VPK 与 ReShade，再点击「HLAE 启动 CS2」进入离线录制环境。</p>
+                </div>
+              </div>
+              <div class="wf-step">
+                <div class="wf-num">03</div>
+                <div class="wf-body">
+                  <strong>控制台加载并录制</strong>
+                  <p>播放 Demo 后输入 <code>exec hlae; exec ffmpeg</code>，选择编码（如 <code>n1</code>），按 <code>↑</code> 开始、<code>↓</code> 结束录制。</p>
+                </div>
+              </div>
+              <div class="wf-step">
+                <div class="wf-num">04</div>
+                <div class="wf-body">
+                  <strong>批量合并音视频</strong>
+                  <p>回到工作台「音视频合并」页，自动扫描录像目录，一键将 <code>raw.mp4 + audio.wav</code> 无损封装成成片。</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: DEMO MANAGER -->
+        <section class="tab-panel" id="tab-demos">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>CS2 Demo 管理与一键加载</h2>
+                <p class="muted">自动扫描 <code>game/csgo/</code> 与 <code>replays/</code> 中的 <code>.dem</code>，点击超链接即可通过 HLAE 直接启动 CS2 并播放对应 Demo</p>
+              </div>
+              <div class="btn-group">
+                <button class="btn btn-sm btn-ghost" id="btnOpenCsgoDir">📂 打开 csgo 目录</button>
+                <button class="btn btn-sm btn-secondary" id="btnRefreshDemos">🔄 刷新列表</button>
+              </div>
+            </div>
+
+            <div class="form-row-2 mt-12">
+              <div class="input-row">
+                <input type="text" id="demoSearchInput" placeholder="搜索 Demo 文件名或地图（如 inferno / anubis / cache）..." />
+              </div>
+              <div class="input-row">
+                <input type="text" id="externalDemoPath" placeholder="粘贴外部 .dem 文件路径，零拷贝链接到 csgo 目录..." />
+                <button class="btn btn-sm btn-secondary" id="btnLinkExternalDemo">🔗 链接挂载</button>
+              </div>
+            </div>
+
+            <div class="row-between mt-12">
+              <label class="check-pill">
+                <input type="checkbox" id="demoAutoExecCfg" checked />
+                <span>启动播放时自动附加 <code>+exec hlae +exec ffmpeg</code></span>
+              </label>
+              <span class="muted small">💡 在游戏内控制台输入 <code>exec demos_quick</code> 后，可直接输入 <code>d1</code>、<code>d2</code>... 快速切换 Demo</span>
+            </div>
+
+            <div class="demo-list mt-16" id="demoList"></div>
+          </div>
+        </section>
+
+        <!-- TAB 2: UNIFIED SKIN STUDIO & VPK -->
+        <section class="tab-panel" id="tab-skins">
+          <!-- Sub-tab Switcher (Clean 2-tab layout) -->
+          <div class="subtab-bar">
+            <div class="segmented" id="skinSubTabs">
+              <button class="seg-btn active" data-subtab="demopatch">💎 Demo 离线换肤工坊 (0注入真生效)</button>
+              <button class="seg-btn" data-subtab="vpk">📦 VPK 挂载与插件联动</button>
+            </div>
+            <div class="btn-group">
+              <span class="badge badge-ok" id="rewriterStatusBadge">离线引擎已就绪</span>
+              <span class="badge badge-cyan" id="skinCatalogBadge">全量官方库 · 2226 款</span>
+              <button class="btn btn-sm btn-secondary" id="btnSyncSkinCatalog">🔄 同步全量皮肤库</button>
+            </div>
+          </div>
+
+          <!-- SUBTAB 1: UNIFIED OFFLINE .DEM SKIN STUDIO -->
+          <div id="skin-subtab-demopatch" class="mt-16">
+            <!-- Step 1: Select Demo & Pick Player (Horizontal Compact Bar) -->
+            <div class="card">
+              <div class="row-between">
+                <div>
+                  <h2>① 选择 Demo 与局内选手</h2>
+                  <p class="muted small">支持改写枪械、刀具、手套的 <strong>全量 2,226 款皮肤 / 精确磨损 / 模板 / 名称标签 / 已有贴纸与挂件</strong></p>
+                </div>
+                <div class="input-row" style="width: 500px; max-width: 100%;">
+                  <select id="patchDemoSelect"></select>
+                  <button class="btn btn-primary" id="btnScanDemoSkins">🔍 扫描局内选手</button>
+                </div>
+              </div>
+
+              <!-- Horizontal Player Pills -->
+              <div class="player-pills-bar mt-12" id="patchPlayerList">
+                <span class="muted small">👆 请先选择上方的 Demo 并点击「扫描局内选手」，1~2 秒即可列出本局全部 10 名选手。</span>
+              </div>
+            </div>
+
+            <!-- Step 2: Selected Player's Equipment Strip -->
+            <div class="card mt-16" id="patchLoadoutCard">
+              <div class="row-between">
+                <div>
+                  <h2 id="patchPlayerItemsTitle">② 选择要改写的装备（手套 / 刀具 / 武器）</h2>
+                  <p class="muted small">点击任意装备，下方自动加载对应全部可用皮肤画廊；原皮武器/默认刀/默认手套也可直接改写</p>
+                </div>
+                <div class="filter-pills" id="patchItemKindPills">
+                  <button class="filter-pill active" data-kind="all">全部装备</button>
+                  <button class="filter-pill" data-kind="glove">手套</button>
+                  <button class="filter-pill" data-kind="knife">刀具</button>
+                  <button class="filter-pill" data-kind="weapon">枪械</button>
+                </div>
+              </div>
+              <div class="equip-strip mt-12" id="patchPlayerItems">
+                <div class="muted small">扫描 Demo 并选择选手后，这里会展示该选手本局持有的全部装备卡片。</div>
+              </div>
+            </div>
+
+            <!-- Step 3: Visual Skin Gallery (Left) + Precision Inspector & Queue (Right) -->
+            <div class="skin-studio-grid mt-16">
+              <!-- Left: Visual 2,226+ Skin Gallery -->
+              <div class="card">
+                <div class="row-between">
+                  <div>
+                    <h2 id="galleryHeading">③ 挑选目标皮肤（全量可视画廊）</h2>
+                    <p class="muted small" id="gallerySubHeading">支持中英文名称、武器名或 PaintKit ID 实时检索</p>
+                  </div>
+                  <label class="check-pill small-pill">
+                    <input type="checkbox" id="galleryShowAllToggle" />
+                    <span>显示全库 2,226 款</span>
+                  </label>
+                </div>
+
+                <div class="form-row-2 mt-12">
+                  <select id="gallerySubWeaponFilter">
+                    <option value="all">全部适用型号</option>
+                  </select>
+                  <input type="text" id="skinSearchInput" placeholder="搜索皮肤名 / 武器 / PaintKit ID（如 绿宝石、龙狙、野荷、潘多拉）..." />
+                </div>
+
+                <div class="skin-catalog-grid mt-12" id="skinCatalogGrid"></div>
+                <div class="catalog-footer mt-12">
+                  <span class="muted small" id="skinCatalogCount"></span>
+                  <button class="btn btn-sm btn-ghost hidden" id="btnLoadMoreSkins">加载更多皮肤...</button>
+                </div>
+              </div>
+
+              <!-- Right: Live Preview + Wear/Seed/Stickers/Charm + Rewrite Queue -->
+              <div class="card">
+                <!-- Hero Preview Card -->
+                <div class="skin-preview-hero" id="skinPreviewHero">
+                  <div class="skin-preview-glow" id="skinPreviewGlow"></div>
+                  <div class="skin-preview-top">
+                    <span class="badge" id="pvRarityBadge">隐秘</span>
+                    <div class="btn-group">
+                      <span class="badge badge-cyan" id="pvWearBadge">崭新出厂 (FN)</span>
+                      <span class="badge badge-accent" id="pvSeedBadge">#661</span>
+                    </div>
+                  </div>
+                  <div class="skin-preview-visual">
+                    <img id="pvImage" class="hidden" alt="skin preview" />
+                    <div id="pvFallback" class="pv-fallback">SELECT SKIN</div>
+                  </div>
+                  <div class="skin-preview-info">
+                    <div class="pv-weapon" id="pvWeaponName">请先选择选手装备与目标皮肤</div>
+                    <div class="pv-skin" id="pvSkinName">点击左侧皮肤卡片实时预览</div>
+                    <div class="pv-meta">
+                      <span>PaintKit <strong id="pvPaintId">-</strong></span>
+                      <span>磨损 <strong id="pvFloatText">0.001000</strong></span>
+                      <span>模板 <strong id="pvSeedText">#661</strong></span>
+                      <span id="pvNametagPreview" class="hidden"></span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Wear / Float Spectrum -->
+                <div class="sub-block mt-12">
+                  <div class="row-between">
+                    <h3>磨损值 (Float / Wear)</h3>
+                    <label class="check-pill small-pill">
+                      <input type="checkbox" id="skinUnlockFloat" />
+                      <span>解锁 0~1 任意磨损</span>
+                    </label>
+                  </div>
+                  <div class="float-spectrum mt-8">
+                    <div class="float-bar">
+                      <div class="fb-fn" style="width:7%"></div>
+                      <div class="fb-mw" style="width:8%"></div>
+                      <div class="fb-ft" style="width:23%"></div>
+                      <div class="fb-ww" style="width:7%"></div>
+                      <div class="fb-bs" style="width:55%"></div>
+                    </div>
+                    <div class="float-pointer" id="floatPointer" style="left: 0.42%"></div>
+                  </div>
+                  <div class="input-row mt-8">
+                    <input type="range" id="skinWearRange" min="0" max="1" step="0.0001" value="0.001" class="slider-input" />
+                    <input type="number" id="skinWearNumber" min="0.000001" max="1" step="0.000001" value="0.001000" style="width: 125px; flex: none;" />
+                  </div>
+                  <div class="quick-pills mt-8" id="wearQuickPills">
+                    <button class="q-pill" data-wear="0.0001">0.0001 极品崭新</button>
+                    <button class="q-pill" data-wear="0.015">0.015 崭新</button>
+                    <button class="q-pill" data-wear="0.065">0.065 手套崭新</button>
+                    <button class="q-pill" data-wear="0.10">0.10 略磨</button>
+                    <button class="q-pill" data-wear="0.22">0.22 久经</button>
+                    <button class="q-pill" data-wear="0.85">0.85 战痕</button>
+                  </div>
+                </div>
+
+                <!-- Pattern / Seed -->
+                <div class="sub-block mt-12">
+                  <div class="row-between">
+                    <h3>模板编号 (Pattern Seed: 0 ~ 1000)</h3>
+                    <button class="btn btn-sm btn-ghost" id="btnRandomSeed">🎲 随机模板</button>
+                  </div>
+                  <div class="input-row mt-8">
+                    <input type="range" id="skinSeedRange" min="0" max="1000" step="1" value="661" class="slider-input" />
+                    <input type="number" id="skinSeedNumber" min="0" max="1000" step="1" value="661" style="width: 100px; flex: none;" />
+                  </div>
+                  <div class="quick-pills mt-8" id="seedQuickPills"></div>
+                </div>
+
+                <!-- PaintKit & Name Tag -->
+                <div class="sub-block mt-12">
+                  <div class="form-row-2">
+                    <label class="field">
+                      <span>自定义 PaintKit ID</span>
+                      <input type="number" id="skinPaintIndex" min="0" max="99999" />
+                    </label>
+                    <label class="field">
+                      <span>名称标签 (Name Tag)</span>
+                      <input type="text" id="skinNametag" maxlength="20" placeholder="可选，如 One Tap" />
+                    </label>
+                  </div>
+                </div>
+
+                <!-- Stickers & Charm Section (shown automatically if weapon has existing sticker/charm slots) -->
+                <div class="sub-block mt-12 hidden" id="patchExtrasBox">
+                  <h3>贴纸槽位 & 挂件改写（仅限该枪已有槽位）</h3>
+                  <div id="patchStickersEditor" class="form-grid mt-8"></div>
+                  <div id="patchCharmEditor" class="form-grid mt-8"></div>
+                </div>
+
+                <!-- Add to Queue Button -->
+                <div class="row-between mt-12">
+                  <button class="btn btn-ghost" id="btnCopyGenCmd">📋 复制 !gen 指令</button>
+                  <button class="btn btn-primary" id="btnAddPatchRule">➕ 加入待改写队列</button>
+                </div>
+
+                <!-- Rewrite Queue & Execute -->
+                <div class="sub-block mt-16">
+                  <div class="row-between">
+                    <h3>④ 待写入 Demo 队列 (<span id="patchQueueCount">0</span>)</h3>
+                    <button class="btn-link" id="btnClearPatchQueue">清空队列</button>
+                  </div>
+                  <div class="patch-queue-list mt-8" id="patchQueueList">
+                    <div class="muted small">暂未添加改写规则，选择装备和目标皮肤后点击「加入待改写队列」。</div>
+                  </div>
+                  <div class="input-row mt-12">
+                    <input type="text" id="patchOutputFilename" placeholder="输出文件名，例如 inferno_skinned.dem" />
+                    <button class="btn btn-primary" id="btnRunDemoRewrite">⚡ 生成换肤 Demo</button>
+                  </div>
+                  <div id="patchResultBox" class="mt-12 hidden"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SUBTAB 2: VPK & PLUGIN LAUNCHER -->
+          <div id="skin-subtab-vpk" class="mt-16 hidden">
+            <div class="alert-banner alert-warn">
+              <strong>⚠️ VAC 安全提醒：</strong>
+              自定义 VPK 挂载与外部工具仅限 <code>-insecure</code> 离线 Demo 录制使用（工作台关闭 CS2 后会自动还原纯净 <code>gameinfo.gi</code>）。
+            </div>
+
+            <div class="grid-2 mt-16">
+              <!-- VPK Manager -->
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h2>VPK 视角 / HUD / 模型包管理</h2>
+                    <p class="muted">自动同步到 <code>game/csgo/</code> 并安全写入 <code>gameinfo.gi</code></p>
+                  </div>
+                  <div class="btn-group">
+                    <button class="btn btn-sm btn-ghost" id="btnRestoreGameinfo">🛡 还原纯净 gameinfo.gi</button>
+                    <button class="btn btn-sm btn-primary" id="btnApplyVpks">✅ 应用挂载到 CS2</button>
+                  </div>
+                </div>
+
+                <div class="dropzone" id="vpkDropzone">
+                  <input type="file" id="vpkFileInput" accept=".vpk" hidden />
+                  <div>📁 拖拽 <code>.vpk</code> 文件到这里，或 <span class="accent-text">点击上传</span></div>
+                  <div class="muted small">文件将保存到工作台 <code>presets/skins/</code> 目录</div>
+                </div>
+
+                <div class="vpk-list mt-12" id="vpkList"></div>
+
+                <div class="code-box mt-16">
+                  <div class="code-box-head">
+                    <span>当前 CS2 gameinfo.gi SearchPaths 状态</span>
+                    <span id="gameinfoBackupBadge" class="badge"></span>
+                  </div>
+                  <pre id="gameinfoPreview">未检测到 gameinfo.gi，请先在总览页配置 CS2 目录。</pre>
+                </div>
+              </div>
+
+              <!-- External Plugin / DLL Launcher -->
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h2>外部插件 DLL / 辅助工具联动</h2>
+                    <p class="muted">可选：通过 HLAE 附加自定义 DLL 或延迟拉起外部辅助程序</p>
+                  </div>
+                </div>
+
+                <div class="sub-block">
+                  <h3>1. HLAE 自定义注入 DLL 列表（-hookDllPath）</h3>
+                  <div class="input-row mt-8">
+                    <input type="text" id="newDllPath" placeholder="输入 DLL 完整路径" />
+                    <button class="btn btn-sm btn-secondary" id="btnAddDll">添加 DLL</button>
+                  </div>
+                  <div class="dll-list mt-8" id="dllList"></div>
+                </div>
+
+                <div class="sub-block mt-16">
+                  <h3>2. 外部辅助程序联动</h3>
+                  <div class="form-grid mt-8">
+                    <label class="field">
+                      <span>程序 EXE 路径</span>
+                      <input type="text" id="launch_companion_exe" placeholder="可选：外部工具 .exe 路径" />
+                    </label>
+                    <div class="form-row-2">
+                      <label class="field">
+                        <span>启动参数</span>
+                        <input type="text" id="launch_companion_args" placeholder="可选" />
+                      </label>
+                      <label class="field">
+                        <span>延迟秒数</span>
+                        <input type="number" id="launch_companion_delay_sec" min="0" max="60" />
+                      </label>
+                    </div>
+                    <div class="row-between mt-8">
+                      <label class="check-pill">
+                        <input type="checkbox" id="launch_auto_companion" />
+                        <span>启动 CS2 时自动拉起</span>
+                      </label>
+                      <button class="btn btn-sm btn-secondary" id="btnLaunchCompanionNow">▶ 立即启动</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="sub-block mt-16">
+                  <h3>3. 快捷方案 (Profiles)</h3>
+                  <div class="input-row mt-8">
+                    <input type="text" id="newProfileName" placeholder="新方案名称" />
+                    <button class="btn btn-sm btn-secondary" id="btnSaveSkinProfile">保存当前为方案</button>
+                  </div>
+                  <div class="profile-list mt-8" id="skinProfileList"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: RESHADE STUDIO -->
+        <section class="tab-panel" id="tab-reshade">
+          <div class="grid-reshade">
+            <!-- Preset Gallery -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2>ReShade 电影预设库</h2>
+                  <p class="muted">内置 6 套 CS2 录片专属风格（含作者私货 SSR 预设），支持一键同步</p>
+                </div>
+                <button class="btn btn-sm btn-secondary" id="btnNewReshadePreset">+ 新建</button>
+              </div>
+              <div class="preset-gallery" id="reshadeGallery"></div>
+
+              <div class="sub-block mt-16">
+                <h3>Depth Buffer 深度缓冲一键适配</h3>
+                <p class="muted small">解决景深 (DOF) 与环境光遮蔽 (MXAO) 失效或画面条纹问题</p>
+                <div class="btn-group mt-8">
+                  <button class="btn btn-sm btn-ghost vendor-btn" data-vendor="nvidia" id="btnVendorNvidia">🟢 NVIDIA 推荐配置</button>
+                  <button class="btn btn-sm btn-ghost vendor-btn" data-vendor="amd" id="btnVendorAmd">🔴 AMD 推荐配置</button>
+                </div>
+              </div>
+
+              <div class="sub-block mt-16">
+                <h3>ReShade + HLAE 安装检查</h3>
+                <ul class="checklist" id="reshadeChecklist"></ul>
+                <p class="muted small mt-8">
+                  提示：需安装 <strong>ReShade (Full Add-on Support)</strong> 到 <code>game\bin\win64\cs2.exe</code>，并放入
+                  <a href="https://github.com/advancedfx/ReShade_advancedfx" target="_blank">ReShade_advancedfx</a> 插件以支持 HLAE 渲染输出。
+                </p>
+              </div>
+            </div>
+
+            <!-- Preset Editor -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 id="rsEditorTitle">预设编辑器</h2>
+                  <p class="muted" id="rsEditorFile">未选择预设</p>
+                </div>
+                <div class="btn-group">
+                  <label class="check-pill small-pill">
+                    <input type="checkbox" id="rsRawToggle" />
+                    <span>源码模式 (.ini)</span>
+                  </label>
+                  <button class="btn btn-sm btn-ghost" id="btnDeleteReshade">🗑 删除</button>
+                  <button class="btn btn-sm btn-secondary" id="btnSaveReshade">💾 保存预设</button>
+                  <button class="btn btn-sm btn-primary" id="btnApplyReshade">✨ 应用到 CS2</button>
+                </div>
+              </div>
+
+              <!-- Visual Editor -->
+              <div id="rsVisualEditor">
+                <div class="sub-block">
+                  <h3>渲染管线与滤镜开关 (Techniques)</h3>
+                  <div class="tech-list mt-8" id="rsTechList"></div>
+                </div>
+
+                <div class="sub-block mt-16">
+                  <h3>Shader 参数微调</h3>
+                  <div id="rsSectionsContainer" class="shader-sections mt-8"></div>
+                </div>
+              </div>
+
+              <!-- Raw INI Editor -->
+              <div id="rsRawEditor" class="hidden">
+                <textarea id="rsRawTextarea" class="code-textarea" rows="24" spellcheck="false"></textarea>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: RECORDING & ENCODING -->
+        <section class="tab-panel" id="tab-recording">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2>HLAE 录制参数 (hlae.cfg)</h2>
+                  <p class="muted">可视化调整帧率、FOV、录制通道、雷达与快捷键</p>
+                </div>
+                <button class="btn btn-sm btn-primary" id="btnSyncCfg">💾 生成并同步 CFG</button>
+              </div>
+
+              <div class="form-row-3">
+                <label class="field">
+                  <span>录制 FPS</span>
+                  <select id="hlae_fps_select">
+                    <option value="60">60 FPS</option>
+                    <option value="120">120 FPS</option>
+                    <option value="240">240 FPS (推荐)</option>
+                    <option value="300">300 FPS</option>
+                    <option value="480">480 FPS</option>
+                    <option value="600">600 FPS (慢动作)</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>默认运镜 FOV</span>
+                  <input type="number" id="hlae_fov" min="30" max="150" />
+                </label>
+                <label class="field">
+                  <span>Depth 深度值</span>
+                  <input type="number" id="hlae_depth_val" step="128" min="128" max="8192" />
+                </label>
+              </div>
+
+              <div class="sub-block mt-12">
+                <h3>录制通道 (mirv_streams) & 联动</h3>
+                <div class="toggle-grid mt-8">
+                  <label class="check-pill"><input type="checkbox" id="hlae_stream_raw" /> <span>raw 原始层</span></label>
+                  <label class="check-pill"><input type="checkbox" id="hlae_stream_depth" /> <span>depth 深度层</span></label>
+                  <label class="check-pill"><input type="checkbox" id="hlae_stream_matte_entity" /> <span>matteEntity 绿幕人物</span></label>
+                  <label class="check-pill"><input type="checkbox" id="hlae_stream_matte_world" /> <span>matteWorld 绿幕场景</span></label>
+                  <label class="check-pill"><input type="checkbox" id="hlae_reshade_enabled" /> <span>mirv_reshade 开启</span></label>
+                  <label class="check-pill"><input type="checkbox" id="hlae_campath_enabled" /> <span>mirv_campath 运镜</span></label>
+                  <label class="check-pill"><input type="checkbox" id="hlae_record_campath" /> <span>录制时记录机位</span></label>
+                  <label class="check-pill"><input type="checkbox" id="hlae_voice_enabled" /> <span>收录玩家语音</span></label>
+                </div>
+              </div>
+
+              <div class="sub-block mt-12">
+                <h3>雷达与观战设置</h3>
+                <div class="form-row-3 mt-8">
+                  <label class="check-pill"><input type="checkbox" id="hlae_radar_lock" /> <span>锁定圆形雷达</span></label>
+                  <label class="field">
+                    <span>雷达缩放</span>
+                    <input type="number" id="hlae_radar_scale" step="0.05" min="0.1" max="1.0" />
+                  </label>
+                  <label class="field">
+                    <span>玩家准星</span>
+                    <select id="hlae_observer_crosshair">
+                      <option value="0">0 - 隐藏</option>
+                      <option value="1">1 - 好友及队友</option>
+                      <option value="2">2 - 所有人</option>
+                    </select>
+                  </label>
+                </div>
+              </div>
+
+              <div class="sub-block mt-12">
+                <h3>按键绑定</h3>
+                <div class="form-row-2 mt-8">
+                  <label class="field">
+                    <span>开始录制按键</span>
+                    <input type="text" id="hlae_bind_start" placeholder="uparrow" />
+                  </label>
+                  <label class="field">
+                    <span>结束录制按键</span>
+                    <input type="text" id="hlae_bind_end" placeholder="downarrow" />
+                  </label>
+                </div>
+                <label class="check-pill mt-8">
+                  <input type="checkbox" id="hlae_enable_campath_binds" />
+                  <span>额外启用运镜快捷键 (F5 加关键帧 / F6 清路径 / F7 暂停)</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2>FFmpeg 编码预设 (Purp1e v2.6e)</h2>
+                  <p class="muted">点击任意卡片设为 <code>ffmpeg.cfg</code> 默认编码器</p>
+                </div>
+                <span class="badge badge-accent" id="currentPresetBadge">默认: c1</span>
+              </div>
+
+              <div class="filter-pills" id="encoderFilterPills">
+                <button class="filter-pill active" data-cat="all">全部</button>
+                <button class="filter-pill" data-cat="nvidia">NVIDIA</button>
+                <button class="filter-pill" data-cat="cpu">CPU x264/x265</button>
+                <button class="filter-pill" data-cat="prores">ProRes</button>
+                <button class="filter-pill" data-cat="amd">AMD</button>
+                <button class="filter-pill" data-cat="intel">Intel</button>
+                <button class="filter-pill" data-cat="tga">图片序列</button>
+              </div>
+
+              <div class="encoder-grid mt-12" id="encoderGrid"></div>
+
+              <div class="code-box mt-16">
+                <div class="code-box-head">
+                  <span>hlae.cfg 实时预览</span>
+                  <button class="btn-link" id="btnCopyHlaeCfg">复制配置</button>
+                </div>
+                <pre id="hlaeCfgPreview" class="tall-pre"></pre>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 5: MERGER + BLUR STUDIO -->
+        <section class="tab-panel" id="tab-merger">
+          <div class="grid-2">
+            <!-- Left: Audio + Video Merger -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2>1. 音视频无损合并</h2>
+                  <p class="muted">扫描录制目录的 <code>raw.mp4 + audio.wav</code>，支持单独合并或一键「合并 + 动态模糊」</p>
+                </div>
+                <div class="btn-group">
+                  <button class="btn btn-sm btn-secondary" id="btnScanTakes">🔄 重新扫描</button>
+                  <button class="btn btn-sm btn-primary" id="btnMergeAll">⚡ 合并全部</button>
+                </div>
+              </div>
+
+              <div class="form-row-4 mt-12">
+                <label class="field span-2">
+                  <span>扫描目录</span>
+                  <input type="text" id="merger_scan_dir" placeholder="D:\record" />
+                </label>
+                <label class="field">
+                  <span>音频编码</span>
+                  <select id="merger_audio_codec">
+                    <option value="aac">AAC (通用)</option>
+                    <option value="flac">FLAC (无损)</option>
+                    <option value="copy">Copy (原样)</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>AAC 码率</span>
+                  <select id="merger_audio_bitrate">
+                    <option value="192k">192 kbps</option>
+                    <option value="256k">256 kbps</option>
+                    <option value="320k">320 kbps</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="takes-list mt-16" id="takesList"></div>
+            </div>
+
+            <!-- Right: Blur Motion Blur Engine -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2>2. Blur 动态模糊渲染 (剪辑直出)</h2>
+                  <p class="muted">集成 <code>blur-cli.exe</code>，合并后可直接微调参数添加丝滑运动模糊</p>
+                </div>
+                <span class="badge" id="blurStatusBadge">检测中...</span>
+              </div>
+
+              <div class="sub-block mt-12">
+                <div class="row-between">
+                  <h3>快捷剪辑预设</h3>
+                  <span class="muted small" id="blurPathHint"></span>
+                </div>
+                <div class="filter-pills mt-8" id="blurPresetPills"></div>
+              </div>
+
+              <div class="sub-block mt-12">
+                <h3>核心动态模糊参数</h3>
+                <div class="form-row-2 mt-8">
+                  <label class="field">
+                    <span>模糊强度 (blur amount): <strong id="blur_amount_val">1.0</strong></span>
+                    <input type="range" id="blur_amount" min="0.1" max="2.0" step="0.05" value="1.0" />
+                  </label>
+                  <label class="field">
+                    <span>输出帧率 (output fps)</span>
+                    <select id="blur_output_fps">
+                      <option value="30">30 FPS (电影感)</option>
+                      <option value="60" selected>60 FPS (集锦标准)</option>
+                      <option value="120">120 FPS (高帧变速)</option>
+                      <option value="240">240 FPS (极致高帧)</option>
+                    </select>
+                  </label>
+                </div>
+                <div class="form-row-2 mt-8">
+                  <label class="field">
+                    <span>模糊权重曲线 (weighting)</span>
+                    <select id="blur_weighting">
+                      <option value="equal">equal (均匀线性 · 经典)</option>
+                      <option value="gaussian_sym">gaussian_sym (对称高斯 · 电影)</option>
+                      <option value="gaussian">gaussian (前倾高斯)</option>
+                      <option value="pyramid_sym">pyramid_sym (对称金字塔)</option>
+                      <option value="pyramid">pyramid (金字塔)</option>
+                      <option value="ascending">ascending (渐强尾影)</option>
+                      <option value="descending">descending (渐弱尾影)</option>
+                      <option value="vegas">vegas (Vegas 风格)</option>
+                    </select>
+                  </label>
+                  <label class="field">
+                    <span>Blur Gamma (高光融合)</span>
+                    <input type="number" id="blur_gamma" min="0.5" max="2.5" step="0.1" value="1.0" />
+                  </label>
+                </div>
+              </div>
+
+              <div class="sub-block mt-12">
+                <h3>补帧、编码与硬件加速</h3>
+                <div class="check-grid-2 mt-8">
+                  <label class="check-pill">
+                    <input type="checkbox" id="blur_interpolate" />
+                    <span>启用补帧 (适合低帧源)</span>
+                  </label>
+                  <label class="check-pill">
+                    <input type="checkbox" id="blur_deduplicate" />
+                    <span>去重重复帧 (deduplicate)</span>
+                  </label>
+                  <label class="check-pill">
+                    <input type="checkbox" id="blur_gpu_encoding" checked />
+                    <span>GPU 硬件编码 (NVENC/AMF)</span>
+                  </label>
+                  <label class="check-pill">
+                    <input type="checkbox" id="blur_gpu_decoding" checked />
+                    <span>GPU 硬解 &amp; 补帧加速</span>
+                  </label>
+                </div>
+                <div class="form-row-4 mt-8">
+                  <label class="field">
+                    <span>补帧 FPS</span>
+                    <input type="number" id="blur_interpolated_fps" min="120" max="2400" step="60" value="1200" />
+                  </label>
+                  <label class="field">
+                    <span>补帧引擎</span>
+                    <select id="blur_interpolation_method">
+                      <option value="svp">SVP (极速)</option>
+                      <option value="rife">RIFE (AI)</option>
+                    </select>
+                  </label>
+                  <label class="field">
+                    <span>编码格式</span>
+                    <select id="blur_encode_preset">
+                      <option value="h264">H.264 (剪辑最丝滑)</option>
+                      <option value="h265">H.265 (体积小)</option>
+                      <option value="av1">AV1 (高压缩)</option>
+                    </select>
+                  </label>
+                  <label class="field">
+                    <span>画质 CQ/CRF</span>
+                    <input type="number" id="blur_quality" min="10" max="28" step="1" value="16" />
+                  </label>
+                </div>
+              </div>
+
+              <div class="sub-block mt-12">
+                <h3>变速与色彩微调 (可选)</h3>
+                <div class="check-grid-2 mt-8">
+                  <label class="check-pill">
+                    <input type="checkbox" id="blur_timescale" />
+                    <span>启用变速 (timescale)</span>
+                  </label>
+                  <label class="check-pill">
+                    <input type="checkbox" id="blur_filters" />
+                    <span>启用色彩微调 (filters)</span>
+                  </label>
+                </div>
+                <div class="form-row-4 mt-8">
+                  <label class="field">
+                    <span>输出倍率</span>
+                    <input type="number" id="blur_output_timescale" min="0.1" max="4.0" step="0.05" value="1.0" />
+                  </label>
+                  <label class="field">
+                    <span>亮度</span>
+                    <input type="number" id="blur_brightness" min="0.5" max="1.5" step="0.02" value="1.0" />
+                  </label>
+                  <label class="field">
+                    <span>饱和度</span>
+                    <input type="number" id="blur_saturation" min="0.5" max="1.8" step="0.02" value="1.0" />
+                  </label>
+                  <label class="field">
+                    <span>对比度</span>
+                    <input type="number" id="blur_contrast" min="0.5" max="1.8" step="0.02" value="1.0" />
+                  </label>
+                </div>
+              </div>
+
+              <div class="sub-block mt-12">
+                <h3>直接渲染任意本地视频</h3>
+                <div class="input-row mt-8">
+                  <input type="text" id="blur_input_video" placeholder="粘贴 mp4/mov 路径，或在左侧点击「加模糊」自动填入" />
+                  <button class="btn btn-sm btn-primary" id="btnRunBlurDirect">💨 渲染动态模糊</button>
+                </div>
+                <div class="muted small mt-8" id="blurRenderStatus">调整上方参数后，点击左侧「合并+模糊」或直接指定视频即可输出 *_blur.mp4</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 6: CHEATSHEET -->
+        <section class="tab-panel" id="tab-cheatsheet">
+          <div class="grid-2" id="cheatsheetGrid"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

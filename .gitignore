@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+workbench_config.json
+presets/skins/skins_cache.json
+presets/skins/skins_loadout.json
+presets/skins/skins_gen.cfg
+tools/demo-cosmetic-rewriter/*.exe
+backups/
+.DS_Store
+Thumbs.db
