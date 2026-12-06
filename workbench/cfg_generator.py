@@ -12,7 +12,7 @@ from .config_manager import REPO_ROOT
 
 def generate_hlae_cfg(cfg: dict[str, Any]) -> str:
     h = cfg.get("hlae", {})
-    record_dir = cfg.get("paths", {}).get("record_dir", r"D:\record").rstrip("\\/")
+    record_dir = cfg.get("paths", {}).get("record_dir", str(REPO_ROOT / "records")).rstrip("\\/")
 
     fps = int(h.get("fps", 240))
     fov = int(h.get("fov", 90))

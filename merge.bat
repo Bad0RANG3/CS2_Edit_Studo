@@ -2,7 +2,8 @@
 chcp 65001 >nul
 setlocal
 
-set "FFMPEG=D:\HLAE\ffmpeg\bin\ffmpeg.exe"
+set "FFMPEG=%~dp0tools\hlae\ffmpeg\bin\ffmpeg.exe"
+if not exist "%FFMPEG%" set "FFMPEG=D:\HLAE\ffmpeg\bin\ffmpeg.exe"
 if not exist "%FFMPEG%" set "FFMPEG=C:\Program Files (x86)\HLAE FFMPEG\ffmpeg\bin\ffmpeg.exe"
 if not exist "%FFMPEG%" set "FFMPEG=C:\Program Files (x86)\HLAE\ffmpeg\bin\ffmpeg.exe"
 if not exist "%FFMPEG%" (

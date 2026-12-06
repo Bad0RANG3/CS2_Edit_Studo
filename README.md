@@ -58,6 +58,11 @@
 
 ![音视频合并与 Blur 动态模糊](docs/screenshots/05_merger_blur.png)
 
+### 6. Demo 批量管理与一键清理
+> 自动统计硬盘占用，支持搜索、零拷贝挂载外部 `.dem`、一键只选换肤版 (`*_skinned.dem`) 与安全批量删除。
+
+![Demo 批量管理与清理](docs/screenshots/06_demos_batch.png)
+
 ---
 
 ## 🔥 作者私货 ReShade 预设说明
@@ -131,7 +136,7 @@ CS2_Edit_Studo/
 │   └── skins/                       # 纯净 POV VPK、hide_spec_hints.vpk 与 2,226 款皮肤目录缓存
 ├── tools/                           # 所有依赖工具统一收口在本项目内，拒绝东一个西一个
 │   ├── hlae/                        # 一键自动集成的 HLAE + AfxHookSource2
-│   ├── ffmpeg/                      # 一键自动集成的 FFmpeg
+│   │   └── ffmpeg/bin/ffmpeg.exe    # 内嵌在 HLAE 目录下的 FFmpeg（HLAE 录制管道原生要求）
 │   ├── blur/                        # 一键自动集成的 f0e/blur 动态模糊引擎
 │   ├── reshade/                     # 本地 ReShade + Addon 缓存
 │   └── demo-cosmetic-rewriter/      # 跨版本 Rust Demo 扫描与离线换肤引擎
@@ -148,6 +153,26 @@ CS2_Edit_Studo/
     ├── blur_manager.py              # f0e/blur (blur-cli.exe) 动态模糊渲染集成
     └── static/                      # Neumorphism Web UI (index.html / styles.css / app.js)
 ```
+
+---
+
+## 🔧 常见问题与实测避坑指南 (FAQ)
+
+以下均为开发与真实 CS2 录片实测过程中踩过并彻底解决的坑，已全部内置自动化处理或防呆提示：
+
+1. **为什么离线改 Demo 不能强行换成「本局没人带过的刀型」？**
+   - CS2 升级 **AnimGraph2** 动画系统后，每把刀都绑定了独立的骨骼动画状态机（`.vnmskel`）。如果整局 10 名选手中没有任何人带过蝴蝶刀，这份 `.dem` 的预加载清单（`ResourceManifest`）里就没有预加载 `knife_butterfly.vnmskel`，强行写入会在切刀瞬间导致 `client.dll` 空指针闪退（`0xC0000005`）。
+   - **当前机制**：**所有枪械皮肤 & 全部手套 100% 随便换不崩溃**；刀具支持自由换成**本局任意 1 名选手携带过（已预加载骨骼）的刀型** + 任意皮肤/磨损/模板，工作台会自动列出本局安全可换刀型并拦截高危操作。
+2. **录制时控制台报 `AFXERROR: Failed writing image for screen recording.`？**
+   - HLAE 的 `mirv_streams` 录制管道写死了只从 **`<HLAE目录>\ffmpeg\bin\ffmpeg.exe`** 查找 FFmpeg。本工具的「一键配置环境」已将 FFmpeg 严格归集到 `tools/hlae/ffmpeg/bin/ffmpeg.exe`，彻底杜绝此报错。
+3. **改写国服 / 完美 / FACEIT Demo 时报 `name_hint does not match`？**
+   - 部分平台 Demo 中玩家昵称自带前导空格（如 `" 用户1939206"`）。工作台后端已自动移除冗余的 `name_hint` 字符串比对，统一使用 `steam_id64 + account_id` 精确锁定选手。
+4. **同时改 CT 和 T 双阵营手套时冲突？**
+   - CS2 上下半场会复用同一个 `CCSPlayerPawn` 实体句柄。我们已对 Rust 改写引擎的 `verify.rs / rewrite.rs` 做了同实体多规则分发补丁，支持单次改写同时生效 **枪械 + 刀 + CT/T 双阵营不同手套**。
+5. **双击 `.bat` 出现 `'?cd' 不是内部或外部命令` 乱码？**
+   - Windows `cmd.exe` 在 `chcp 65001` 下执行 `LF` 换行 + UTF-8 中文批处理会发生字节偏移错位。本项目所有 `.bat` 已锁定为严格 Windows `CRLF` + 纯 ASCII 指令，并通过 `.gitattributes` 永久防护。
+6. **录完 Demo 想去打官匹，怎么确保不冲突、无 VAC 风险？**
+   - 通过工作台启动的 CS2 强制携带 `-insecure +sv_lan 1`，且后台监听 `cs2.exe` 退出后**自动还原**个人键位/雷达（`userdata/*/730/local/cfg`）、纯净 `gameinfo.gi` 并安全停用 ReShade（`dxgi.dll → dxgi.dll.disabled`）。平时也可随时点顶栏 **「🛡 一键还原纯净」** 确认无误后再从 Steam 正常启动。
 
 ---
 

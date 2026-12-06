@@ -375,7 +375,7 @@ def detect_environment(cfg: dict[str, Any]) -> dict[str, Any]:
                 if p.is_file()
             )
 
-    record_dir = Path(paths.get("record_dir", r"D:\record"))
+    record_dir = Path(paths.get("record_dir", str(REPO_ROOT / "records")))
 
     return {
         "detected_paths": detected_paths,

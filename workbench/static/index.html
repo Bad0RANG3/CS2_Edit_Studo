@@ -13,8 +13,8 @@
       <div class="brand">
         <div class="brand-badge">CS2</div>
         <div>
-          <div class="brand-title">HLAE Studio</div>
-          <div class="brand-sub">录视频工作台 v2.0</div>
+          <div class="brand-title">CS2 Edit Studio</div>
+          <div class="brand-sub">录片工作台 v2.5</div>
         </div>
       </div>
 
@@ -102,7 +102,7 @@
                 <label class="field">
                   <span>视频录制输出目录</span>
                   <div class="input-row">
-                    <input type="text" id="path_record_dir" placeholder="D:\record" />
+                    <input type="text" id="path_record_dir" placeholder="D:\Editer\records" />
                     <button class="btn btn-sm btn-ghost" id="btnOpenRecordDir">打开</button>
                   </div>
                 </label>
@@ -173,29 +173,29 @@
               <div class="wf-step">
                 <div class="wf-num">01</div>
                 <div class="wf-body">
-                  <strong>配置换肤与 ReShade</strong>
-                  <p>在「换肤与 VPK」挂载皮肤包或联动换肤插件；在「ReShade 画面」选择调色预设并匹配 NVIDIA/AMD 深度缓冲。</p>
+                  <strong>一键配置全套环境</strong>
+                  <p>点击顶栏「🛠 一键配置环境」，自动归集 HLAE / FFmpeg / ReShade / Blur 到项目内并备份个人 CS2 设置。</p>
                 </div>
               </div>
               <div class="wf-step">
                 <div class="wf-num">02</div>
                 <div class="wf-body">
-                  <strong>一键部署并启动</strong>
-                  <p>点击顶部「一键部署到 CS2」同步 CFG、VPK 与 ReShade，再点击「HLAE 启动 CS2」进入离线录制环境。</p>
+                  <strong>离线换肤与 ReShade</strong>
+                  <p>在「换肤工坊」0 注入改写 Demo 皮肤，并在「ReShade 画面」套用作者私货 SSR 电影预设。</p>
                 </div>
               </div>
               <div class="wf-step">
                 <div class="wf-num">03</div>
                 <div class="wf-body">
-                  <strong>控制台加载并录制</strong>
-                  <p>播放 Demo 后输入 <code>exec hlae; exec ffmpeg</code>，选择编码（如 <code>n1</code>），按 <code>↑</code> 开始、<code>↓</code> 结束录制。</p>
+                  <strong>HLAE 启动录制 POV</strong>
+                  <p>在「Demo 管理」一键拉起 CS2 播放 Demo，按 <code>↑</code> 开始、<code>↓</code> 结束；关闭游戏自动还原官匹纯净设置。</p>
                 </div>
               </div>
               <div class="wf-step">
                 <div class="wf-num">04</div>
                 <div class="wf-body">
-                  <strong>批量合并音视频</strong>
-                  <p>回到工作台「音视频合并」页，自动扫描录像目录，一键将 <code>raw.mp4 + audio.wav</code> 无损封装成成片。</p>
+                  <strong>合并与 Blur 动态模糊</strong>
+                  <p>切到「合并 & 动态模糊」页，一键无损合并音视频并直出带丝滑运动模糊的 <code>*_blur.mp4</code> 剪辑成片。</p>
                 </div>
               </div>
             </div>
@@ -761,7 +761,7 @@
               <div class="form-row-4 mt-12">
                 <label class="field span-2">
                   <span>扫描目录</span>
-                  <input type="text" id="merger_scan_dir" placeholder="D:\record" />
+                  <input type="text" id="merger_scan_dir" placeholder="D:\Editer\records" />
                 </label>
                 <label class="field">
                   <span>音频编码</span>
@@ -875,9 +875,9 @@
                   <label class="field">
                     <span>编码格式</span>
                     <select id="blur_encode_preset">
-                      <option value="h264">H.264 (剪辑最丝滑)</option>
-                      <option value="h265">H.265 (体积小)</option>
-                      <option value="av1">AV1 (高压缩)</option>
+                      <option value="h264">H.264</option>
+                      <option value="h265">H.265</option>
+                      <option value="av1">AV1</option>
                     </select>
                   </label>
                   <label class="field">

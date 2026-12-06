@@ -117,7 +117,7 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
 
             if path == "/api/merger/scan":
                 cfg = config_manager.load_config()
-                rec_dir = qs.get("dir", [cfg["paths"].get("record_dir", r"D:\record")])[0]
+                rec_dir = qs.get("dir", [cfg["paths"].get("record_dir", str(config_manager.REPO_ROOT / "records"))])[0]
                 self._send_json({"ok": True, "dir": rec_dir, "takes": merger.scan_takes(rec_dir)})
                 return
 
