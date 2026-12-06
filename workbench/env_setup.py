@@ -246,8 +246,8 @@ def one_click_setup(cfg: dict[str, Any]) -> dict[str, Any]:
         steps.append(f"HLAE 已集成在项目内: {hlae_exe}")
     cfg["paths"]["hlae_exe"] = str(hlae_exe)
 
-    # 3. Integrate FFmpeg strictly inside tools/ffmpeg/bin/
-    ffmpeg_bin = tools_dir / "ffmpeg" / "bin"
+    # 3. Integrate FFmpeg strictly inside tools/hlae/ffmpeg/bin/ (required by HLAE mirv_streams!)
+    ffmpeg_bin = hlae_dir / "ffmpeg" / "bin"
     ffmpeg_exe = ffmpeg_bin / "ffmpeg.exe"
     if not ffmpeg_exe.exists():
         existing_ff = None

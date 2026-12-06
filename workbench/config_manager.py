@@ -18,7 +18,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "paths": {
         "cs2_dir": "",
         "hlae_exe": str(TOOLS_DIR / "hlae" / "HLAE.exe"),
-        "ffmpeg_exe": str(TOOLS_DIR / "ffmpeg" / "bin" / "ffmpeg.exe"),
+        "ffmpeg_exe": str(TOOLS_DIR / "hlae" / "ffmpeg" / "bin" / "ffmpeg.exe"),
         "blur_exe": str(TOOLS_DIR / "blur" / "blur-cli.exe"),
         "record_dir": str(REPO_ROOT / "records"),
     },
@@ -284,8 +284,8 @@ def _find_hlae_candidates() -> list[Path]:
 
 def _find_ffmpeg_candidates(hlae_exe: str = "") -> list[Path]:
     candidates: list[Path] = [
-        TOOLS_DIR / "ffmpeg" / "bin" / "ffmpeg.exe",
         TOOLS_DIR / "hlae" / "ffmpeg" / "bin" / "ffmpeg.exe",
+        TOOLS_DIR / "ffmpeg" / "bin" / "ffmpeg.exe",
     ]
     if hlae_exe:
         hp = Path(hlae_exe).parent
