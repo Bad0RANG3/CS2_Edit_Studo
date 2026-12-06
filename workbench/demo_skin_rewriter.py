@@ -15,6 +15,127 @@ TOOLS_DIR = REPO_ROOT / "tools" / "demo-cosmetic-rewriter"
 REWRITER_EXE = TOOLS_DIR / "demo-cosmetic-rewriter.exe"
 SCANNER_EXE = TOOLS_DIR / "demo-skin-scan.exe"
 
+# Exact Source 2 CS2 knife (defindex -> (weapon_subclass_name, vmdl_path))
+CS2_KNIFE_MODELS: dict[int, tuple[str, str]] = {
+    42: ("weapon_knife", "weapons/models/knife/knife_default_ct/weapon_knife_default_ct.vmdl"),
+    59: ("weapon_knife_t", "weapons/models/knife/knife_default_t/weapon_knife_default_t.vmdl"),
+    500: ("weapon_bayonet", "weapons/models/knife/knife_bayonet/weapon_knife_bayonet.vmdl"),
+    503: ("weapon_knife_css", "weapons/models/knife/knife_css/weapon_knife_css.vmdl"),
+    505: ("weapon_knife_flip", "weapons/models/knife/knife_flip/weapon_knife_flip.vmdl"),
+    506: ("weapon_knife_gut", "weapons/models/knife/knife_gut/weapon_knife_gut.vmdl"),
+    507: ("weapon_knife_karambit", "weapons/models/knife/knife_karambit/weapon_knife_karambit.vmdl"),
+    508: ("weapon_knife_m9_bayonet", "weapons/models/knife/knife_m9/weapon_knife_m9.vmdl"),
+    509: ("weapon_knife_tactical", "weapons/models/knife/knife_tactical/weapon_knife_tactical.vmdl"),
+    512: ("weapon_knife_falchion", "weapons/models/knife/knife_falchion/weapon_knife_falchion.vmdl"),
+    514: ("weapon_knife_survival_bowie", "weapons/models/knife/knife_bowie/weapon_knife_bowie.vmdl"),
+    515: ("weapon_knife_butterfly", "weapons/models/knife/knife_butterfly/weapon_knife_butterfly.vmdl"),
+    516: ("weapon_knife_push", "weapons/models/knife/knife_push/weapon_knife_push.vmdl"),
+    517: ("weapon_knife_cord", "weapons/models/knife/knife_cord/weapon_knife_cord.vmdl"),
+    518: ("weapon_knife_canis", "weapons/models/knife/knife_canis/weapon_knife_canis.vmdl"),
+    519: ("weapon_knife_ursus", "weapons/models/knife/knife_ursus/weapon_knife_ursus.vmdl"),
+    520: ("weapon_knife_gypsy_jackknife", "weapons/models/knife/knife_navaja/weapon_knife_navaja.vmdl"),
+    521: ("weapon_knife_outdoor", "weapons/models/knife/knife_outdoor/weapon_knife_outdoor.vmdl"),
+    522: ("weapon_knife_stiletto", "weapons/models/knife/knife_stiletto/weapon_knife_stiletto.vmdl"),
+    523: ("weapon_knife_widowmaker", "weapons/models/knife/knife_talon/weapon_knife_talon.vmdl"),
+    525: ("weapon_knife_skeleton", "weapons/models/knife/knife_skeleton/weapon_knife_skeleton.vmdl"),
+    526: ("weapon_knife_kukri", "weapons/models/knife/knife_kukri/weapon_knife_kukri.vmdl"),
+}
+
+
+def _murmur2_32(data: bytes, seed: int = 0x31415926) -> int:
+    m = 0x5BD1E995
+    h = (seed ^ len(data)) & 0xFFFFFFFF
+    i = 0
+    while i + 4 <= len(data):
+        k = int.from_bytes(data[i : i + 4], "little")
+        k = (k * m) & 0xFFFFFFFF
+        k ^= k >> 24
+        k = (k * m) & 0xFFFFFFFF
+        h = (h * m) & 0xFFFFFFFF
+        h ^= k
+        i += 4
+    rem = len(data) - i
+    if rem == 3:
+        h ^= data[i + 2] << 16
+    if rem >= 2:
+        h ^= data[i + 1] << 8
+    if rem >= 1:
+        h ^= data[i]
+        h = (h * m) & 0xFFFFFFFF
+    h ^= h >> 13
+    h = (h * m) & 0xFFFFFFFF
+    h ^= h >> 15
+    return h
+
+
+def _murmur64b(data: bytes, seed: int = 0xEDABCDEF) -> int:
+    m = 0x5BD1E995
+    r = 24
+    length = len(data)
+    h1 = (seed ^ length) & 0xFFFFFFFF
+    h2 = 0
+    i = 0
+    while length >= 8:
+        k1 = int.from_bytes(data[i : i + 4], "little")
+        k1 = (k1 * m) & 0xFFFFFFFF
+        k1 ^= k1 >> r
+        k1 = (k1 * m) & 0xFFFFFFFF
+        h1 = (h1 * m) & 0xFFFFFFFF
+        h1 ^= k1
+        i += 4
+        length -= 4
+        k2 = int.from_bytes(data[i : i + 4], "little")
+        k2 = (k2 * m) & 0xFFFFFFFF
+        k2 ^= k2 >> r
+        k2 = (k2 * m) & 0xFFFFFFFF
+        h2 = (h2 * m) & 0xFFFFFFFF
+        h2 ^= k2
+        i += 4
+        length -= 4
+    if length >= 4:
+        k1 = int.from_bytes(data[i : i + 4], "little")
+        k1 = (k1 * m) & 0xFFFFFFFF
+        k1 ^= k1 >> r
+        k1 = (k1 * m) & 0xFFFFFFFF
+        h1 = (h1 * m) & 0xFFFFFFFF
+        h1 ^= k1
+        i += 4
+        length -= 4
+    if length == 3:
+        h2 ^= data[i + 2] << 16
+    if length >= 2:
+        h2 ^= data[i + 1] << 8
+    if length >= 1:
+        h2 ^= data[i]
+        h2 = (h2 * m) & 0xFFFFFFFF
+    h1 ^= h2 >> 18
+    h1 = (h1 * m) & 0xFFFFFFFF
+    h2 ^= h1 >> 22
+    h2 = (h2 * m) & 0xFFFFFFFF
+    h1 ^= h2 >> 17
+    h1 = (h1 * m) & 0xFFFFFFFF
+    h2 ^= h1 >> 19
+    h2 = (h2 * m) & 0xFFFFFFFF
+    return ((h1 << 32) | h2) & 0xFFFFFFFFFFFFFFFF
+
+
+def _build_all_knife_variants() -> dict[str, dict[str, Any]]:
+    table: dict[str, dict[str, Any]] = {}
+    for def_idx, (weapon_name, vmdl_path) in CS2_KNIFE_MODELS.items():
+        table[str(def_idx)] = {
+            "subclass_token": _murmur2_32(weapon_name.encode("ascii")),
+            "model_resource_handle": str(_murmur64b(vmdl_path.encode("ascii"))),
+            "mapping_source": {
+                "kind": "versioned",
+                "patch_versions": [0],
+                "source": "source2_murmur_deterministic",
+            },
+        }
+    return table
+
+
+BUILTIN_KNIFE_VARIANTS = _build_all_knife_variants()
+
 
 def get_rewriter_status() -> dict[str, Any]:
     return {
@@ -92,12 +213,20 @@ def scan_demo_skins(demo_path: str) -> dict[str, Any]:
         p_items.sort(key=lambda x: (kind_order.get(x["kind"], 9), x["definition_index"]))
         players.append({**pl, "items": p_items})
 
+    merged_knives = {k: dict(v) for k, v in BUILTIN_KNIFE_VARIANTS.items()}
+    for k, v in (raw.get("knife_variants") or {}).items():
+        merged_knives[str(k)] = {
+            "subclass_token": int(v["subclass_token"]),
+            "model_resource_handle": str(v["model_resource_handle"]),
+            "mapping_source": {"kind": "observed_in_input"},
+        }
+
     return {
         "ok": True,
         "demo_path": str(p),
         "demo_name": p.name,
         "players": players,
-        "knife_variants": raw.get("knife_variants", {}),
+        "knife_variants": merged_knives,
     }
 
 
@@ -176,11 +305,17 @@ def rewrite_demo_skins(
                 rep.pop("stickers", None)
                 rep.pop("charm", None)
 
+        if kind == "knife":
+            kdef = str(rep.get("definition_index") or ent.get("source_definition_index") or "")
+            if not rep.get("knife_variant") and kdef in BUILTIN_KNIFE_VARIANTS:
+                rep["knife_variant"] = dict(BUILTIN_KNIFE_VARIANTS[kdef])
+
         normalized_rewrites.append(r)
 
+    clean_players = [{k: v for k, v in pl.items() if k != "name_hint"} for pl in players]
     config_payload = {
         "schema_version": 1,
-        "players": players,
+        "players": clean_players,
         "rewrites": normalized_rewrites,
     }
 

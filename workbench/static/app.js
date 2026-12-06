@@ -1825,26 +1825,15 @@ $("#btnAddPatchRule")?.addEventListener("click", () => {
     if (!kv) {
       chosenDef = it.definition_index;
       kv = kvMap[String(chosenDef)];
-      if (kv && newDef !== it.definition_index) {
-        toast("提示：目标刀型未在当前 Demo 出现，已自动保留原刀型仅改皮肤", "err");
-      }
     }
     if (!kv) {
-      // Fallback to any observed knife variant in the demo (e.g. when source is vanilla CT/T default knife)
-      const firstKey = Object.keys(kvMap)[0];
-      if (firstKey) {
-        chosenDef = parseInt(firstKey, 10);
-        kv = kvMap[firstKey];
-        toast("提示：已自动匹配本局出现过的刀型模型进行改写");
-      } else {
-        return toast("当前 Demo 中未捕获到任何非默认刀型模型，无法改写刀具", "err");
-      }
+      return toast("未找到目标刀型模型映射", "err");
     }
     replacement.definition_index = chosenDef;
     replacement.knife_variant = {
       subclass_token: kv.subclass_token,
       model_resource_handle: kv.model_resource_handle,
-      mapping_source: { kind: "observed_in_input" },
+      mapping_source: kv.mapping_source || { kind: "observed_in_input" },
     };
   }
 
