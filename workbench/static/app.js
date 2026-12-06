@@ -1994,14 +1994,70 @@ $("#btnSyncSkinCatalog")?.addEventListener("click", async () => {
 });
 
 /* ---------------- Demo Manager ---------------- */
-function renderDemos() {
+const selectedDemoPaths = new Set();
+
+function getFilteredDemos() {
   const q = ($("#demoSearchInput")?.value || "").trim().toLowerCase();
-  const list = (state.demos || []).filter((d) => {
+  return (state.demos || []).filter((d) => {
     if (!q) return true;
     return `${d.name} ${d.map_name} ${d.alias}`.toLowerCase().includes(q);
   });
+}
+
+function updateDemoSelectionSummary() {
+  const all = state.demos || [];
+  const totalMb = all.reduce((s, d) => s + (d.size_mb || 0), 0);
+  const summary = $("#demoStatsSummary");
+  if (summary) {
+    summary.textContent = `共 ${all.length} 个 Demo · 总占用 ${(totalMb / 1024).toFixed(2)} GB (${totalMb.toFixed(1)} MB)`;
+  }
+
+  const validPaths = new Set(all.map((d) => d.full_path));
+  for (const p of Array.from(selectedDemoPaths)) {
+    if (!validPaths.has(p)) selectedDemoPaths.delete(p);
+  }
+
+  let selCount = 0;
+  let selMb = 0;
+  all.forEach((d) => {
+    if (selectedDemoPaths.has(d.full_path)) {
+      selCount++;
+      selMb += d.size_mb || 0;
+    }
+  });
+  const info = $("#demoSelectedInfo");
+  if (info) info.textContent = `已选 ${selCount} 个 (${selMb.toFixed(1)} MB)`;
+  const delBtn = $("#btnDemoBatchDelete");
+  if (delBtn) delBtn.disabled = selCount === 0;
+}
+
+async function deleteDemosByPaths(paths) {
+  if (!paths.length) return;
+  const names = paths.map((p) => p.split(/[\\/]/).pop());
+  const preview = names.slice(0, 5).join("\n") + (names.length > 5 ? `\n...等共 ${names.length} 个文件` : "");
+  if (!window.confirm(`确定要永久删除以下 ${paths.length} 个 Demo 文件吗？\n\n${preview}`)) {
+    return;
+  }
+  try {
+    const res = await api("/api/demos/delete", "POST", { paths });
+    paths.forEach((p) => selectedDemoPaths.delete(p));
+    state.demos = res.demos || [];
+    renderDemos();
+    renderPatchDemoSelector();
+    toast(`🗑 已删除 ${res.deleted_count} 个 Demo，释放空间 ${res.freed_mb} MB`);
+    if (res.errors?.length) {
+      toast(`部分删除失败: ${res.errors[0]}`, "err");
+    }
+  } catch (e) {
+    toast(e.message, "err");
+  }
+}
+
+function renderDemos() {
+  const list = getFilteredDemos();
   const box = $("#demoList");
   if (!box) return;
+  updateDemoSelectionSummary();
   if (!list.length) {
     box.innerHTML = `<div class="muted small">未在 CS2 的 <code>game/csgo/</code> 目录找到 .dem 文件，可在上方粘贴外部路径零拷贝挂载。</div>`;
     return;
@@ -2010,29 +2066,46 @@ function renderDemos() {
   box.innerHTML = list
     .map((d) => {
       const launchHref = `/api/demos/launch?demo=${encodeURIComponent(d.play_target)}&exec=${autoExec}`;
+      const checked = selectedDemoPaths.has(d.full_path) ? "checked" : "";
+      const isSkinned = d.name.toLowerCase().includes("_skinned");
       return `
       <div class="list-item">
         <div class="list-item-left" style="flex:1; min-width:0;">
+          <input type="checkbox" class="demo-select-chk" data-path="${d.full_path.replace(/"/g, "&quot;")}" ${checked} style="width:16px;height:16px;accent-color:var(--accent);cursor:pointer;flex-shrink:0;" />
           <span class="badge badge-accent" style="font-family:var(--font-mono);">${d.alias}</span>
           <div style="min-width:0;">
             <div class="list-item-title">
               <a href="${launchHref}" class="demo-launch-link" data-target="${d.play_target}" title="点击直接通过 HLAE 启动 CS2 并播放此 Demo">${d.name}</a>
               ${d.map_name ? `<span class="badge badge-cyan">${d.map_name}</span>` : ""}
-              ${d.is_link ? '<span class="badge badge-ok">链接</span>' : ""}
+              ${isSkinned ? '<span class="badge badge-ok">换肤版</span>' : ""}
+              ${d.is_link ? '<span class="badge">链接</span>' : ""}
             </div>
             <div class="list-item-sub">${d.size_mb} MB · ${d.mtime_str} · 位置: ${d.folder} · 指令: <code>${d.play_cmd}</code></div>
           </div>
         </div>
         <div class="btn-group">
-          <button class="btn btn-sm btn-ghost demo-copy" data-cmd="${d.play_cmd.replace(/"/g, "&quot;")}">📋 复制指令</button>
-          <button class="btn btn-sm btn-primary demo-play" data-target="${d.play_target}">▶ 启动并播放</button>
+          <button class="btn btn-sm btn-ghost demo-copy" data-cmd="${d.play_cmd.replace(/"/g, "&quot;")}">📋 复制</button>
+          <button class="btn btn-sm btn-primary demo-play" data-target="${d.play_target}">▶ 播放</button>
+          <button class="btn btn-sm btn-ghost demo-del-one" data-path="${d.full_path.replace(/"/g, "&quot;")}" title="删除此 Demo">🗑</button>
         </div>
       </div>`;
     })
     .join("");
 
+  $$(".demo-select-chk").forEach((chk) => {
+    chk.addEventListener("change", () => {
+      if (chk.checked) selectedDemoPaths.add(chk.dataset.path);
+      else selectedDemoPaths.delete(chk.dataset.path);
+      updateDemoSelectionSummary();
+    });
+  });
+
   $$(".demo-copy").forEach((b) => {
     b.addEventListener("click", () => copyText(b.dataset.cmd, `已复制: ${b.dataset.cmd}`));
+  });
+
+  $$(".demo-del-one").forEach((b) => {
+    b.addEventListener("click", () => deleteDemosByPaths([b.dataset.path]));
   });
 
   const launchDemo = async (target) => {
@@ -2058,6 +2131,28 @@ function renderDemos() {
     });
   });
 }
+
+$("#btnDemoSelectAll")?.addEventListener("click", () => {
+  getFilteredDemos().forEach((d) => selectedDemoPaths.add(d.full_path));
+  renderDemos();
+});
+
+$("#btnDemoSelectNone")?.addEventListener("click", () => {
+  selectedDemoPaths.clear();
+  renderDemos();
+});
+
+$("#btnDemoSelectSkinned")?.addEventListener("click", () => {
+  selectedDemoPaths.clear();
+  getFilteredDemos()
+    .filter((d) => d.name.toLowerCase().includes("_skinned"))
+    .forEach((d) => selectedDemoPaths.add(d.full_path));
+  renderDemos();
+});
+
+$("#btnDemoBatchDelete")?.addEventListener("click", () => {
+  deleteDemosByPaths(Array.from(selectedDemoPaths));
+});
 
 async function refreshDemos() {
   try {

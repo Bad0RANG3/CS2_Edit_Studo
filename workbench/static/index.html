@@ -231,7 +231,21 @@
                 <input type="checkbox" id="demoAutoExecCfg" checked />
                 <span>启动播放时自动附加 <code>+exec hlae +exec ffmpeg</code></span>
               </label>
-              <span class="muted small">💡 在游戏内控制台输入 <code>exec demos_quick</code> 后，可直接输入 <code>d1</code>、<code>d2</code>... 快速切换 Demo</span>
+              <span class="muted small" id="demoStatsSummary">共 0 个 Demo · 总占用 0 MB</span>
+            </div>
+
+            <div class="sub-block mt-12">
+              <div class="row-between" style="flex-wrap:wrap; gap:8px;">
+                <div class="btn-group">
+                  <button class="btn btn-sm btn-ghost" id="btnDemoSelectAll">☑ 全选当前</button>
+                  <button class="btn btn-sm btn-ghost" id="btnDemoSelectNone">☐ 取消全选</button>
+                  <button class="btn btn-sm btn-ghost" id="btnDemoSelectSkinned">🎨 只选换肤版 (*_skinned)</button>
+                </div>
+                <div class="btn-group">
+                  <span class="muted small" id="demoSelectedInfo">已选 0 个 (0 MB)</span>
+                  <button class="btn btn-sm btn-danger" id="btnDemoBatchDelete" disabled>🗑 批量删除选中</button>
+                </div>
+              </div>
             </div>
 
             <div class="demo-list mt-16" id="demoList"></div>

@@ -21,7 +21,8 @@
 
 | 模块 | 核心能力 |
 | :--- | :--- |
-| **🛠 一键配置 & 🛡 一键还原纯净** | 自动探测 CS2 / HLAE / FFmpeg / ReShade / Blur，**自动持久化备份个人键位、雷达、准星 (`userdata/*/730/local/cfg`) 与 `gameinfo.gi`**；退出 CS2 后自动还原，也可随时点击顶栏一键还原，**绝不污染日常官匹设置**。 |
+| **🛠 全集成项目内一键配置 & 🛡 纯净还原** | HLAE / FFmpeg / ReShade / Blur / 录制素材 **全部统一集成在本项目 `tools/` 与 `records/` 目录内**，不散落系统各处；自动备份个人键位/雷达 (`userdata/*/730/local/cfg`) 与 `gameinfo.gi`，关闭 CS2 自动还原，也可随时一键还原纯净打官匹。 |
+| **📦 Demo 批量管理与清理** | 自动统计所有 Demo 总占用空间，支持多选、全选、**一键只选换肤版 (`*_skinned.dem`)** 与批量安全删除，释放硬盘空间并同步刷新游戏内 `demos_quick.cfg`。 |
 | **🎨 Demo 离线换肤工坊 (0 注入)** | 基于 Rust Source 2 实体改写引擎，**跨版本词条模糊匹配**不同时期 CS2 Demo；内置 **2,226+ 款官方全量皮肤**（枪械 / 20 种刀具 / 8 类手套），支持 6 位小数精确磨损、0–1000 模板种子、自定义名称标签、贴纸与挂件、CT/T 双阵营手套同时改写，**0 内存注入 / 0 VAC 风险**。 |
 | **✨ ReShade 电影级画面 + 作者私货** | 内置 **6 套 CS2 录片预设**（含 **🔥 作者自调私货 `00_Bad0RANG3_CS2_SSR.ini`** 屏幕空间反射 + 鲜活色彩），支持可视化参数调节、NVIDIA/AMD 深度缓冲一键适配、`ReShade_advancedfx` 自动联动与官匹自动安全停用 (`dxgi.dll → dxgi.dll.disabled`)。 |
 | **🎬 纯净 POV 录制 & 编码预设** | 集成 **Purp1e v2.6e** 全系列 FFmpeg 编码预设（NVENC / AV1 / x264 / ProRes / TGA），修改参数**实时自动同步** `hlae.cfg`；内置纯净 POV 方案（自动隐藏底部观战提示 `hide_spec_hints.vpk`、隐藏右上角 `实况回放` 提示、雷达仅显队友、完整保留击杀提示）。 |
@@ -128,8 +129,14 @@ CS2_Edit_Studo/
 ├── presets/
 │   ├── reshade/                     # 6 套内置 ReShade 预设（含作者私货 00_Bad0RANG3_CS2_SSR.ini）
 │   └── skins/                       # 纯净 POV VPK、hide_spec_hints.vpk 与 2,226 款皮肤目录缓存
-├── tools/
+├── tools/                           # 所有依赖工具统一收口在本项目内，拒绝东一个西一个
+│   ├── hlae/                        # 一键自动集成的 HLAE + AfxHookSource2
+│   ├── ffmpeg/                      # 一键自动集成的 FFmpeg
+│   ├── blur/                        # 一键自动集成的 f0e/blur 动态模糊引擎
+│   ├── reshade/                     # 本地 ReShade + Addon 缓存
 │   └── demo-cosmetic-rewriter/      # 跨版本 Rust Demo 扫描与离线换肤引擎
+├── records/                         # 默认录屏素材输出目录（统一在项目内）
+├── backups/                         # 个人 CS2 键位/雷达/gameinfo.gi 持久化安全备份
 ├── docs/screenshots/                # README 高清界面截图
 └── workbench/                       # 零依赖 Python 后端 + Neumorphism 前端
     ├── server.py                    # 本地 HTTP 服务与 REST API

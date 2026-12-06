@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+TOOLS_DIR = REPO_ROOT / "tools"
 CONFIG_FILE = REPO_ROOT / "workbench_config.json"
 PRESETS_RESHADE_DIR = REPO_ROOT / "presets" / "reshade"
 PRESETS_SKINS_DIR = REPO_ROOT / "presets" / "skins"
@@ -16,10 +17,10 @@ PRESETS_SKINS_DIR = REPO_ROOT / "presets" / "skins"
 DEFAULT_CONFIG: dict[str, Any] = {
     "paths": {
         "cs2_dir": "",
-        "hlae_exe": "",
-        "ffmpeg_exe": r"C:\Program Files (x86)\HLAE FFMPEG\ffmpeg\bin\ffmpeg.exe",
-        "blur_exe": "",
-        "record_dir": r"D:\record",
+        "hlae_exe": str(TOOLS_DIR / "hlae" / "HLAE.exe"),
+        "ffmpeg_exe": str(TOOLS_DIR / "ffmpeg" / "bin" / "ffmpeg.exe"),
+        "blur_exe": str(TOOLS_DIR / "blur" / "blur-cli.exe"),
+        "record_dir": str(REPO_ROOT / "records"),
     },
     "launcher": {
         "width": 1920,
@@ -264,7 +265,9 @@ def _find_steam_cs2_dirs() -> list[Path]:
 
 
 def _find_hlae_candidates() -> list[Path]:
-    candidates: list[Path] = []
+    candidates: list[Path] = [
+        TOOLS_DIR / "hlae" / "HLAE.exe",
+    ]
     for drive in ("C", "D", "E", "F"):
         candidates.extend(
             [
@@ -280,7 +283,10 @@ def _find_hlae_candidates() -> list[Path]:
 
 
 def _find_ffmpeg_candidates(hlae_exe: str = "") -> list[Path]:
-    candidates: list[Path] = []
+    candidates: list[Path] = [
+        TOOLS_DIR / "ffmpeg" / "bin" / "ffmpeg.exe",
+        TOOLS_DIR / "hlae" / "ffmpeg" / "bin" / "ffmpeg.exe",
+    ]
     if hlae_exe:
         hp = Path(hlae_exe).parent
         candidates.append(hp / "ffmpeg" / "bin" / "ffmpeg.exe")

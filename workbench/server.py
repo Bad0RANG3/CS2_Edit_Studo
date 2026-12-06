@@ -336,6 +336,16 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
                 self._send_json(res)
                 return
 
+            if path == "/api/demos/delete":
+                cfg = config_manager.load_config()
+                cs2_dir = cfg["paths"].get("cs2_dir", "")
+                paths_to_delete = body.get("paths", [])
+                if not isinstance(paths_to_delete, list) or not paths_to_delete:
+                    raise ValueError("请选择至少一个要删除的 Demo")
+                res = demo_manager.delete_demos(cs2_dir, [str(x) for x in paths_to_delete])
+                self._send_json(res)
+                return
+
             if path == "/api/demos/launch":
                 cfg = config_manager.load_config()
                 demo_target = str(body.get("demo", "")).strip()

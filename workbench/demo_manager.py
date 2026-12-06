@@ -137,3 +137,54 @@ def sync_demo_aliases_cfg(cs2_dir: str) -> dict[str, Any]:
     out_path = cfg_dir / "demos_quick.cfg"
     out_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return {"ok": True, "count": len(demos), "path": str(out_path)}
+
+
+def delete_demos(cs2_dir: str, full_paths: list[str]) -> dict[str, Any]:
+    """Safely delete selected .dem files (and companion .dem.info) inside CS2 game/csgo/."""
+    csgo = _csgo_dir(cs2_dir)
+    if not csgo:
+        raise FileNotFoundError("找不到 CS2 的 game/csgo 目录，请先配置 CS2 路径。")
+
+    csgo_resolved = csgo.resolve()
+    deleted: list[str] = []
+    errors: list[str] = []
+    freed_bytes = 0
+
+    for raw in full_paths:
+        if not raw:
+            continue
+        p = Path(raw)
+        try:
+            rp = p.resolve()
+        except OSError as exc:
+            errors.append(f"{raw}: {exc}")
+            continue
+
+        # Strict security guard: only allow .dem inside game/csgo or game/csgo/replays
+        if not str(rp).lower().startswith(str(csgo_resolved).lower()) or rp.suffix.lower() != ".dem":
+            errors.append(f"拒绝删除非 CS2 Demo 目录文件: {p.name}")
+            continue
+
+        if not rp.exists():
+            continue
+
+        try:
+            freed_bytes += rp.stat().st_size
+            rp.unlink()
+            deleted.append(rp.name)
+            info_file = Path(str(rp) + ".info")
+            if info_file.exists():
+                freed_bytes += info_file.stat().st_size
+                info_file.unlink()
+        except OSError as exc:
+            errors.append(f"{rp.name}: {exc}")
+
+    sync_demo_aliases_cfg(cs2_dir)
+    return {
+        "ok": True,
+        "deleted": deleted,
+        "deleted_count": len(deleted),
+        "freed_mb": round(freed_bytes / (1024 * 1024), 1),
+        "errors": errors,
+        "demos": list_demos(cs2_dir),
+    }

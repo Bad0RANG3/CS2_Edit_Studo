@@ -180,86 +180,152 @@ def _install_blur_silently(target_dir: Path) -> str:
     return blur_manager.detect_blur_cli("")
 
 
-def one_click_setup(cfg: dict[str, Any]) -> dict[str, Any]:
-    """Auto-detect, install any missing HLAE/FFmpeg/ReShade/Shaders/Blur, backup user CFG, and deploy all."""
-    steps: list[str] = []
+def _copy_tree_contents(src_dir: Path, dst_dir: Path) -> None:
+    dst_dir.mkdir(parents=True, exist_ok=True)
+    for item in src_dir.iterdir():
+        target = dst_dir / item.name
+        if item.is_dir():
+            shutil.copytree(item, target, dirs_exist_ok=True)
+        else:
+            shutil.copy2(item, target)
 
-    # 1. Auto-detect existing paths
+
+def one_click_setup(cfg: dict[str, Any]) -> dict[str, Any]:
+    """Unified in-project setup: integrate HLAE, FFmpeg, Blur, ReShade & records strictly inside project dir."""
+    steps: list[str] = []
+    tools_dir = config_manager.TOOLS_DIR
+    tools_dir.mkdir(parents=True, exist_ok=True)
+
+    # 1. Auto-detect CS2 path
     env = config_manager.detect_environment(cfg)
-    for key in ("cs2_dir", "hlae_exe", "ffmpeg_exe", "blur_exe"):
-        if not cfg["paths"].get(key) and env["detected_paths"].get(key):
-            cfg["paths"][key] = env["detected_paths"][key]
+    if not cfg["paths"].get("cs2_dir") and env["detected_paths"].get("cs2_dir"):
+        cfg["paths"]["cs2_dir"] = env["detected_paths"]["cs2_dir"]
 
     cs2_dir = cfg["paths"].get("cs2_dir", "").strip()
     if not cs2_dir or not (Path(cs2_dir) / "game" / "bin" / "win64" / "cs2.exe").exists():
         raise FileNotFoundError("未找到 CS2 安装目录，请先在「总览与启动」中填写 CS2 路径。")
 
     win64 = Path(cs2_dir) / "game" / "bin" / "win64"
-    record_dir = Path(cfg["paths"].get("record_dir", r"D:\record"))
+
+    # Unify record_dir inside project if still pointing to legacy default or empty
+    rec_raw = str(cfg["paths"].get("record_dir", "")).strip()
+    if not rec_raw or rec_raw.lower() == r"d:\record":
+        rec_raw = str(config_manager.REPO_ROOT / "records")
+        cfg["paths"]["record_dir"] = rec_raw
+    record_dir = Path(rec_raw)
     record_dir.mkdir(parents=True, exist_ok=True)
-    steps.append(f"录制目录就绪: {record_dir}")
+    steps.append(f"录制目录已统一至项目内: {record_dir}")
 
-    # 2. Ensure HLAE
-    hlae_exe = Path(cfg["paths"].get("hlae_exe") or r"D:\HLAE\HLAE.exe")
+    # 2. Integrate HLAE strictly inside tools/hlae/
+    hlae_dir = tools_dir / "hlae"
+    hlae_exe = hlae_dir / "HLAE.exe"
     if not hlae_exe.exists():
-        hlae_dir = hlae_exe.parent
-        hlae_dir.mkdir(parents=True, exist_ok=True)
-        zbytes = _download("https://github.com/advancedfx/advancedfx/releases/download/v2.193.2/hlae_2_193_2.zip")
-        with zipfile.ZipFile(io.BytesIO(zbytes)) as zf:
-            zf.extractall(hlae_dir)
-        cfg["paths"]["hlae_exe"] = str(hlae_exe)
-        steps.append(f"已自动安装 HLAE -> {hlae_exe}")
+        existing_hlae = None
+        for cand in [Path(cfg["paths"].get("hlae_exe") or ""), *config_manager._find_hlae_candidates()]:
+            if cand and str(cand) and cand.exists() and cand.resolve() != hlae_exe.resolve():
+                existing_hlae = cand
+                break
+        if existing_hlae:
+            hlae_dir.mkdir(parents=True, exist_ok=True)
+            for item in existing_hlae.parent.iterdir():
+                if item.name.lower() == "ffmpeg":
+                    continue
+                target = hlae_dir / item.name
+                if item.is_dir():
+                    shutil.copytree(item, target, dirs_exist_ok=True)
+                else:
+                    shutil.copy2(item, target)
+            steps.append(f"已归集本机 HLAE 至项目目录: {hlae_exe}")
+        else:
+            hlae_dir.mkdir(parents=True, exist_ok=True)
+            zbytes = _download("https://github.com/advancedfx/advancedfx/releases/download/v2.193.2/hlae_2_193_2.zip")
+            with zipfile.ZipFile(io.BytesIO(zbytes)) as zf:
+                zf.extractall(hlae_dir)
+            steps.append(f"已自动下载并集成 HLAE -> {hlae_exe}")
     else:
-        steps.append("HLAE 已就绪")
+        steps.append(f"HLAE 已集成在项目内: {hlae_exe}")
+    cfg["paths"]["hlae_exe"] = str(hlae_exe)
 
-    # 3. Ensure FFmpeg
-    ffmpeg_exe = Path(cfg["paths"].get("ffmpeg_exe") or (hlae_exe.parent / "ffmpeg" / "bin" / "ffmpeg.exe"))
+    # 3. Integrate FFmpeg strictly inside tools/ffmpeg/bin/
+    ffmpeg_bin = tools_dir / "ffmpeg" / "bin"
+    ffmpeg_exe = ffmpeg_bin / "ffmpeg.exe"
     if not ffmpeg_exe.exists():
-        ff_bytes = _download(
-            "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip",
-            timeout=180,
-        )
-        with zipfile.ZipFile(io.BytesIO(ff_bytes)) as zf:
-            for name in zf.namelist():
-                if name.endswith("/bin/ffmpeg.exe") or name.endswith("/bin/ffprobe.exe"):
-                    dst = ffmpeg_exe.parent / Path(name).name
-                    dst.parent.mkdir(parents=True, exist_ok=True)
-                    dst.write_bytes(zf.read(name))
-        cfg["paths"]["ffmpeg_exe"] = str(ffmpeg_exe)
-        steps.append(f"已自动安装 FFmpeg -> {ffmpeg_exe}")
+        existing_ff = None
+        for cand in [Path(cfg["paths"].get("ffmpeg_exe") or ""), *config_manager._find_ffmpeg_candidates()]:
+            if cand and str(cand) and cand.exists() and cand.resolve() != ffmpeg_exe.resolve():
+                existing_ff = cand
+                break
+        if existing_ff:
+            ffmpeg_bin.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(existing_ff, ffmpeg_exe)
+            ffprobe = existing_ff.with_name("ffprobe.exe")
+            if ffprobe.exists():
+                shutil.copy2(ffprobe, ffmpeg_bin / "ffprobe.exe")
+            steps.append(f"已归集本机 FFmpeg 至项目目录: {ffmpeg_exe}")
+        else:
+            ff_bytes = _download(
+                "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip",
+                timeout=180,
+            )
+            ffmpeg_bin.mkdir(parents=True, exist_ok=True)
+            with zipfile.ZipFile(io.BytesIO(ff_bytes)) as zf:
+                for name in zf.namelist():
+                    if name.endswith("/bin/ffmpeg.exe") or name.endswith("/bin/ffprobe.exe"):
+                        (ffmpeg_bin / Path(name).name).write_bytes(zf.read(name))
+            steps.append(f"已自动下载并集成 FFmpeg -> {ffmpeg_exe}")
     else:
-        steps.append("FFmpeg 已就绪")
+        steps.append(f"FFmpeg 已集成在项目内: {ffmpeg_exe}")
+    cfg["paths"]["ffmpeg_exe"] = str(ffmpeg_exe)
 
-    # 4. Ensure ReShade (re-enable if parked, else install)
+    # 4. Ensure ReShade + Addon + Shaders (cached in tools/reshade/ & synced to CS2 win64)
+    rs_cache = tools_dir / "reshade"
+    rs_cache.mkdir(parents=True, exist_ok=True)
     rs_state = set_reshade_active(cs2_dir, True)
     if rs_state == "not_installed":
-        html = _download("https://reshade.me/").decode("utf-8", errors="ignore")
-        m = re.search(r'href="([^"]*ReShade_Setup_[^"]*_Addon\.exe)"', html, re.IGNORECASE)
-        if m:
-            rs_url = m.group(1)
-            if rs_url.startswith("/"):
-                rs_url = "https://reshade.me" + rs_url
-            exe_bytes = _download(rs_url)
-            idx = exe_bytes.find(b"PK\x03\x04")
-            if idx != -1:
-                with zipfile.ZipFile(io.BytesIO(exe_bytes[idx:])) as zf:
-                    for name in zf.namelist():
-                        if name.lower().endswith("reshade64.dll"):
-                            (win64 / "dxgi.dll").write_bytes(zf.read(name))
-                            steps.append("已自动安装 ReShade (Full Add-on Support)")
-                            break
+        cached_dll = rs_cache / "dxgi.dll"
+        if cached_dll.exists():
+            shutil.copy2(cached_dll, win64 / "dxgi.dll")
+            steps.append("已从项目内 tools/reshade 部署 ReShade")
+        else:
+            html = _download("https://reshade.me/").decode("utf-8", errors="ignore")
+            m = re.search(r'href="([^"]*ReShade_Setup_[^"]*_Addon\.exe)"', html, re.IGNORECASE)
+            if m:
+                rs_url = m.group(1)
+                if rs_url.startswith("/"):
+                    rs_url = "https://reshade.me" + rs_url
+                exe_bytes = _download(rs_url)
+                idx = exe_bytes.find(b"PK\x03\x04")
+                if idx != -1:
+                    with zipfile.ZipFile(io.BytesIO(exe_bytes[idx:])) as zf:
+                        for name in zf.namelist():
+                            if name.lower().endswith("reshade64.dll"):
+                                dll_bytes = zf.read(name)
+                                cached_dll.write_bytes(dll_bytes)
+                                (win64 / "dxgi.dll").write_bytes(dll_bytes)
+                                steps.append("已自动下载并集成 ReShade (Full Add-on Support)")
+                                break
     else:
+        if (win64 / "dxgi.dll").exists() and not (rs_cache / "dxgi.dll").exists():
+            shutil.copy2(win64 / "dxgi.dll", rs_cache / "dxgi.dll")
         steps.append("ReShade 已激活就绪")
 
     # 5. Ensure ReShade_advancedfx x64 addon & Shaders (SweetFX + qUINT SSR)
     addon_path = win64 / "ReShade_advancedfx.addon"
+    cached_addon = rs_cache / "ReShade_advancedfx.addon"
     if not addon_path.exists():
-        zbytes = _download(
-            "https://github.com/advancedfx/ReShade_advancedfx/releases/download/v1.4.1/ReShade_advancedfx_1_4_1.zip"
-        )
-        with zipfile.ZipFile(io.BytesIO(zbytes)) as zf:
-            addon_path.write_bytes(zf.read("x64/ReShade_advancedfx.addon"))
-        steps.append("已安装 ReShade_advancedfx x64 插件")
+        if cached_addon.exists():
+            shutil.copy2(cached_addon, addon_path)
+        else:
+            zbytes = _download(
+                "https://github.com/advancedfx/ReShade_advancedfx/releases/download/v1.4.1/ReShade_advancedfx_1_4_1.zip"
+            )
+            with zipfile.ZipFile(io.BytesIO(zbytes)) as zf:
+                addon_bytes = zf.read("x64/ReShade_advancedfx.addon")
+                cached_addon.write_bytes(addon_bytes)
+                addon_path.write_bytes(addon_bytes)
+        steps.append("已集成 ReShade_advancedfx x64 插件")
+    elif not cached_addon.exists():
+        shutil.copy2(addon_path, cached_addon)
 
     ssr_shader = win64 / "reshade-shaders" / "Shaders" / "qUINT_ssr.fx"
     if not ssr_shader.exists():
@@ -268,18 +334,28 @@ def one_click_setup(cfg: dict[str, Any]) -> dict[str, Any]:
     else:
         steps.append("ReShade 着色器库 (SweetFX + qUINT SSR) 已就绪")
 
-    # 5.5 Ensure Blur (f0e/blur)
-    blur_cli = blur_manager.detect_blur_cli(cfg["paths"].get("blur_exe", ""))
-    if not blur_cli:
-        blur_cli = _install_blur_silently(config_manager.REPO_ROOT / "tools" / "blur")
-        if blur_cli:
-            cfg["paths"]["blur_exe"] = blur_cli
-            steps.append(f"已自动安装 Blur 动态模糊引擎 -> {blur_cli}")
+    # 5.5 Integrate Blur (f0e/blur) strictly inside tools/blur/
+    blur_dir = tools_dir / "blur"
+    blur_cli_local = blur_dir / "blur-cli.exe"
+    if not blur_cli_local.exists():
+        existing_blur = blur_manager.detect_blur_cli(cfg["paths"].get("blur_exe", ""))
+        if existing_blur and Path(existing_blur).exists() and Path(existing_blur).resolve() != blur_cli_local.resolve():
+            blur_dir.mkdir(parents=True, exist_ok=True)
+            src_root = Path(existing_blur).parent
+            shutil.copy2(existing_blur, blur_cli_local)
+            if (src_root / "lib").exists():
+                shutil.copytree(src_root / "lib", blur_dir / "lib", dirs_exist_ok=True)
+            steps.append(f"已归集本机 Blur 引擎至项目目录: {blur_cli_local}")
         else:
-            steps.append("Blur 自动安装未完成，请稍后重试")
+            installed_cli = _install_blur_silently(blur_dir)
+            if installed_cli:
+                steps.append(f"已自动下载并集成 Blur 动态模糊引擎 -> {installed_cli}")
+            else:
+                steps.append("Blur 自动安装未完成，请稍后重试")
     else:
-        cfg["paths"]["blur_exe"] = blur_cli
-        steps.append("Blur 动态模糊引擎已就绪")
+        steps.append(f"Blur 动态模糊引擎已集成在项目内: {blur_cli_local}")
+    if blur_cli_local.exists():
+        cfg["paths"]["blur_exe"] = str(blur_cli_local)
 
     # 6. Backup user's clean CS2 convars/keys persistently
     backed_up = ensure_persistent_user_backup(cs2_dir, force=False)
